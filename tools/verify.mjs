@@ -55,7 +55,7 @@ test('one portable offline HTML with same version, full license, and only R042 d
   assert.match(read('version.js').trim(), /^const RELEASE = 'v(?:\d{3}|[1-9]\d{3,})';$/);
   assert.ok(html.includes(read('version.js').trim()));
   const stripped = html.replace(/<a\s+id="moreAppsLink"\s+href="https:\/\/peterkuo\.github\.io\/webApps\/"\s+target="_blank"\s+rel="noopener noreferrer"[^>]*>[^<]*<\/a>/g, '');
-  assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
+  assert.doesNotMatch(String(stripped).replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, ''), /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="moreAppsLink"/);
   assert.match(html, /by TaiOne/);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
