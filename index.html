@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Mortgage Lab — zero-ad mortgage amortization, grace period payment shock, early repayment vs ETF net worth calculator with CSV export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mortgage Lab">
+  <meta property="og:description" content="Zero-ad mortgage amortization, grace-period shock, and early repayment vs ETF dual-curve showdown. Works 100% offline.">
+  <title>Mortgage Lab</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorBanner">Something went wrong while rendering.</span>
+    <button id="errorReset" type="button" data-text="errorReset">Reset &amp; reload</button>
+  </div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-line">
+          <h1 id="appTitle" data-text="appTitle">Mortgage Lab</h1>
+          <span class="meta-line" dir="ltr">
+            <small id="version" class="version-tag">v001 · Beta</small>
+            <small class="author-tag">by TaiOne</small>
+          </span>
+        </div>
+        <p class="subtitle" data-text="appSubtitle">Amortization · Grace Period Shock · Prepay vs ETF</p>
+      </div>
+      <div class="top-actions">
+        <button id="shareBtn" type="button" class="btn-secondary" data-text="share">Share</button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="btn-icon" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: Control Panel -->
+      <aside class="panel controls-panel" aria-label="Loan parameters">
+        <div class="presets-block">
+          <div class="block-label" data-text="presetsLabel">Quick scenarios</div>
+          <div class="preset-grid" id="presetGrid">
+            <button type="button" class="chip active" data-preset="default" data-text="presetDefault">10M · 30y · 3y grace</button>
+            <button type="button" class="chip" data-preset="firstHome40" data-text="presetFirstHome40">10M · 40y · 5y grace</button>
+            <button type="button" class="chip" data-preset="upgrade15" data-text="presetUpgrade15">15M · 30y · 2y grace</button>
+            <button type="button" class="chip" data-preset="equalPrincipal" data-text="presetEqualPrincipal">10M · 20y · Equal principal</button>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2 data-text="sectionLoan">Loan Terms</h2>
+          <div class="segmented segmented-xs" role="group" aria-label="Input unit">
+            <button type="button" id="unitWan" class="seg-btn active" data-text="unitWan">10k (萬)</button>
+            <button type="button" id="unitFull" class="seg-btn" data-text="unitFull">Exact $</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="principalInput" data-text="principalLabel">Loan amount</label>
+            <span id="principalHint" class="field-hint" dir="ltr">NT$10,000,000</span>
+          </div>
+          <input id="principalInput" type="number" inputmode="decimal" min="10" max="20000" step="50" value="1000">
+          <input id="principalRange" type="range" min="1000000" max="40000000" step="500000" value="10000000" aria-label="Loan amount slider">
+        </div>
+
+        <div class="field-pair">
+          <div class="field">
+            <label for="rateInput" data-text="rateLabel">Annual rate (%)</label>
+            <input id="rateInput" type="number" inputmode="decimal" min="0" max="15" step="0.05" value="2.20">
+            <input id="rateRange" type="range" min="0" max="6" step="0.05" value="2.20" aria-label="Annual rate slider">
+          </div>
+          <div class="field">
+            <label for="yearsInput" data-text="yearsLabel">Loan term (years)</label>
+            <input id="yearsInput" type="number" inputmode="numeric" min="1" max="50" step="1" value="30">
+            <div class="mini-pills" aria-label="Quick term">
+              <button type="button" class="pill" data-years="20">20</button>
+              <button type="button" class="pill active" data-years="30">30</button>
+              <button type="button" class="pill" data-years="40">40</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label" data-text="methodLabel">Repayment method</span>
+          <div class="segmented" role="group" aria-label="Repayment method">
+            <button type="button" id="methodEqualPayment" class="seg-btn active" data-text="methodEqualPayment">Equal payment</button>
+            <button type="button" id="methodEqualPrincipal" class="seg-btn" data-text="methodEqualPrincipal">Equal principal</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <span class="field-label" data-text="graceLabel">Grace period (years)</span>
+            <output id="graceReadout" class="field-hint" dir="ltr">3</output>
+          </div>
+          <div class="grace-pills" id="gracePills" role="group" aria-label="Grace period">
+            <button type="button" class="pill" data-grace="0" data-text="graceNone">0</button>
+            <button type="button" class="pill" data-grace="1">1</button>
+            <button type="button" class="pill" data-grace="2">2</button>
+            <button type="button" class="pill active" data-grace="3">3</button>
+            <button type="button" class="pill" data-grace="5">5</button>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section-head">
+          <h2 data-text="sectionExtra">Extra Cash &amp; ETF Showdown</h2>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="extraMonthlyInput" data-text="extraMonthlyLabel">Monthly extra budget</label>
+            <span id="extraMonthlyHint" class="field-hint" dir="ltr">NT$10,000</span>
+          </div>
+          <input id="extraMonthlyInput" type="number" inputmode="numeric" min="0" max="5000000" step="1000" value="10000">
+          <input id="extraMonthlyRange" type="range" min="0" max="80000" step="1000" value="10000" aria-label="Monthly extra budget slider">
+        </div>
+
+        <div class="field-pair field-pair-end">
+          <div class="field">
+            <div class="field-row">
+              <label for="lumpSumInput" data-text="lumpSumLabel">One-time lump sum</label>
+              <span id="lumpSumHint" class="field-hint" dir="ltr">NT$300,000</span>
+            </div>
+            <input id="lumpSumInput" type="number" inputmode="decimal" min="0" max="20000" step="10" value="30">
+          </div>
+          <div class="field">
+            <label for="lumpYearInput" data-text="lumpYearLabel">Lump sum at year</label>
+            <input id="lumpYearInput" type="number" inputmode="numeric" min="1" max="50" step="1" value="3">
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="afterGraceCheck" type="checkbox">
+          <span data-text="afterGraceLabel">Start monthly extra after grace period</span>
+        </label>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="etfReturnInput" data-text="etfReturnLabel">ETF annual return (%)</label>
+            <div class="mini-pills">
+              <button type="button" class="pill" data-etf="5">5%</button>
+              <button type="button" class="pill active" data-etf="7">7%</button>
+              <button type="button" class="pill" data-etf="9">9%</button>
+            </div>
+          </div>
+          <input id="etfReturnInput" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="7.0">
+          <input id="etfReturnRange" type="range" min="0" max="12" step="0.1" value="7.0" aria-label="ETF annual return slider">
+          <p class="tiny-note" data-text="etfHint">Assumed net annual return (after fees/tax). Educational simulation only.</p>
+        </div>
+
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="clear">Reset defaults</button>
+      </aside>
+
+      <!-- Right: Results & Charts -->
+      <section class="results-col" aria-label="Calculation results">
+        <!-- 4 KPI Cards -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div id="kpiGraceTitle" class="kpi-label" data-text="kpiGraceLabel">Post-grace monthly</div>
+            <div id="kpiPostGrace" class="kpi-value" dir="ltr">—</div>
+            <div class="kpi-foot">
+              <span id="kpiGraceSub">—</span>
+              <span id="kpiGraceBadge" class="badge badge-warn" hidden></span>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label" data-text="kpiInterestSavedLabel">Interest saved</div>
+            <div id="kpiInterestSaved" class="kpi-value val-sage" dir="ltr">—</div>
+            <div class="kpi-foot">
+              <span id="kpiInterestBase">—</span>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label" data-text="kpiTermShortenedLabel">Term shortened</div>
+            <div id="kpiTermShortened" class="kpi-value val-sage" dir="ltr">—</div>
+            <div class="kpi-foot">
+              <span id="kpiPayoffSub">—</span>
+            </div>
+          </article>
+
+          <article class="kpi-card kpi-card-highlight" id="kpiWinnerCard">
+            <div class="kpi-label" data-text="kpiWinnerLabel">End net worth lead</div>
+            <div id="kpiWinnerLead" class="kpi-value" dir="ltr">—</div>
+            <div class="kpi-foot">
+              <span id="kpiWinnerTag" class="badge">—</span>
+              <span id="kpiBreakEven">—</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Grace Period Payment Shock Card -->
+        <article class="panel shock-panel">
+          <div class="panel-head">
+            <h2 data-text="shockTitle">Grace Period Payment Shock</h2>
+            <div class="shock-legend">
+              <span class="leg-item"><i class="dot dot-int"></i><span data-text="shockLegendInterest">Interest</span></span>
+              <span class="leg-item"><i class="dot dot-pri"></i><span data-text="shockLegendPrincipal">Principal</span></span>
+            </div>
+          </div>
+          <div id="shockBody" class="shock-body"></div>
+          <div id="shockStress" class="stress-strip"></div>
+        </article>
+
+        <!-- Dual Curve Chart Card -->
+        <article class="panel chart-panel">
+          <div class="panel-head wrap-head">
+            <div>
+              <h2 data-text="chartTitle">Prepay vs ETF Showdown</h2>
+              <p id="chartSubNote" class="panel-sub"></p>
+            </div>
+            <div class="segmented segmented-sm" role="tablist" aria-label="Chart view">
+              <button type="button" role="tab" id="tabNet" class="seg-btn active" aria-selected="true" data-tab="net" data-text="tabNet">Net worth</button>
+              <button type="button" role="tab" id="tabBal" class="seg-btn" aria-selected="false" data-tab="bal" data-text="tabBal">Balance &amp; ETF</button>
+              <button type="button" role="tab" id="tabBar" class="seg-btn" aria-selected="false" data-tab="bar" data-text="tabBar">Annual P&amp;I</button>
+            </div>
+          </div>
+
+          <div class="chart-legend-row" id="chartLegend"></div>
+          <div class="chart-tooltip-bar" id="chartReadout" aria-live="polite"></div>
+
+          <div class="chart-wrap" id="chartWrap">
+            <svg id="mainChart" viewBox="0 0 760 320" role="img" aria-label="Mortgage comparison chart"></svg>
+          </div>
+        </article>
+
+        <!-- Schedule Table Card -->
+        <article class="panel table-panel">
+          <div class="panel-head wrap-head">
+            <h2 data-text="scheduleTitle">Amortization Schedule</h2>
+            <div class="table-actions">
+              <div class="segmented segmented-xs" role="group" aria-label="Schedule period">
+                <button type="button" id="schedYearly" class="seg-btn active" data-text="scheduleYearly">Yearly</button>
+                <button type="button" id="schedMonthly" class="seg-btn" data-text="scheduleMonthly">Monthly</button>
+              </div>
+              <button type="button" id="exportCsvBtn" class="btn-primary-sm" data-text="exportCsv">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table id="scheduleTable">
+              <thead id="scheduleHead"></thead>
+              <tbody id="scheduleBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-section">
+      <h3 data-text="helpIntroTitle">How it works</h3>
+      <p data-rich="helpIntro1"></p>
+      <p data-rich="helpIntro2"></p>
+      <p data-rich="helpIntro3"></p>
+    </div>
+
+    <div class="help-section">
+      <h3 data-text="helpShareTitle">Share &amp; shortcuts</h3>
+      <p data-rich="helpShare1"></p>
+      <p data-rich="helpShare2"></p>
+      <p class="disclaimer" data-text="helpDisclaimer"></p>
+    </div>
+
+    <!-- web:install -->
+    <div class="help-section">
+      <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+      <p data-text="browserUpdates"></p>
+      <span id="updateStatus" role="status"></span>
+      <a id="offline" href="./offline.html" download="mortgage-lab.html">
+        <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+      </a>
+      <p data-text="downloadHelp"></p>
+      <details id="versions">
+        <summary data-text="pastTitle">Version history</summary>
+        <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+        <p data-text="pastHint"></p>
+        <p id="versionNotice" role="status" hidden></p>
+        <ul id="pastVersions"></ul>
+        <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+      </details>
+      <h3>iPhone / iPad</h3>
+      <p data-text="installApple"></p>
+      <h3>Android</h3>
+      <p data-text="installAndroid"></p>
+    </div>
+    <!-- /web:install -->
+
+    <footer class="dialog-footer">
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+        <a id="moreAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View more apps by TaiOne ↗</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
