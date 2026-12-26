@@ -29,7 +29,7 @@ Press **Ctrl+S / ⌘S** or **? → Download offline HTML** to save a standalone 
 
 ## Languages
 
-`v001 · Beta` supports **English** and **Traditional Chinese (Taiwan)** (`zh-TW`), with Automatic detection falling back to English for unsupported primary languages. Only your preferences and calculator inputs are stored locally in your browser.
+`v003` supports **English** and **Traditional Chinese (Taiwan)** (`zh-TW`), with Automatic detection falling back to English for unsupported primary languages. Only your preferences and calculator inputs are stored locally in your browser.
 
 ## Version history
 

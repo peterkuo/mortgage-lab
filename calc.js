@@ -39,7 +39,7 @@
       extraMonthly: 10000,
       lumpSum: 0,
       lumpYear: 5,
-      afterGrace: false,
+      afterGrace: true,
       etfReturn: 7.0
     },
     {
@@ -405,6 +405,7 @@
         Math.round(r.prepayLoanPaid),
         Math.round(r.prepayInterest),
         Math.round(r.prepayBalance),
+        Math.round(r.prepayEtf),
         Math.round(r.investEtf),
         Math.round(r.prepayNetAsset),
         Math.round(r.investNetAsset),

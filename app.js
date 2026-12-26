@@ -47,6 +47,7 @@
   let lastResult = null;
   let hoveredYear = null;
   let toastTimer = null;
+  let chartHover = null;
 
   function loadSaved() {
     try {
@@ -194,12 +195,42 @@
     return sign + Math.round(abs);
   }
 
-  function showToast(msg) {
+  function hideToast() {
     const toast = el('toast');
-    toast.textContent = msg;
-    toast.hidden = false;
+    if (!toast) return;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.hidden = true; }, 1800);
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    toast.hidden = true;
+    toast.replaceChildren();
+  }
+
+  function showToast(msg, opts = {}) {
+    const toast = el('toast');
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = msg;
+    toast.append(span);
+    if (opts.actionLabel && typeof opts.onAction === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-undo';
+      btn.textContent = opts.actionLabel;
+      btn.onclick = () => {
+        hideToast();
+        opts.onAction();
+      };
+      toast.append(btn);
+    }
+    toast.hidden = false;
+    try {
+      if (typeof toast.showPopover === 'function') {
+        if (!toast.matches(':popover-open')) toast.showPopover();
+      }
+    } catch {}
+    const duration = opts.duration || 2200;
+    toastTimer = setTimeout(hideToast, duration);
   }
 
   function applyTranslations() {
@@ -208,7 +239,7 @@
     document.documentElement.lang = code;
     document.documentElement.dir = 'ltr';
     document.title = dict.appTitle;
-    el('version').textContent = RELEASE + ' · ' + dict.betaBadge;
+    el('version').textContent = RELEASE;
     languageSelect.options[0].textContent = dict.auto;
     languageSelect.value = choice || 'auto';
     for (const id of ['language', 'help', 'close']) {
@@ -246,6 +277,7 @@
     el('principalHint').textContent = isWan
       ? fmtMoney(state.principal)
       : (currentLang() === 'zh-TW' ? (state.principal / 10000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' 萬' : fmtMoney(state.principal, true));
+    el('principalUnit').textContent = isWan ? t('unitSuffixWan') : t('unitSuffixFull');
 
     el('rateInput').value = state.rate.toFixed(2);
     el('rateRange').value = String(Math.min(6, state.rate));
@@ -268,6 +300,7 @@
     el('extraMonthlyInput').value = String(state.extraMonthly);
     el('extraMonthlyRange').value = String(Math.min(80000, state.extraMonthly));
     el('extraMonthlyHint').textContent = fmtMoney(state.extraMonthly);
+    el('extraMonthlyUnit').textContent = t('unitSuffixMonthly');
 
     const lsInput = el('lumpSumInput');
     if (isWan) {
@@ -278,6 +311,7 @@
       lsInput.value = String(state.lumpSum);
     }
     el('lumpSumHint').textContent = fmtMoney(state.lumpSum);
+    el('lumpSumUnit').textContent = isWan ? t('unitSuffixWan') : t('unitSuffixFull');
     el('lumpYearInput').max = String(state.years);
     el('lumpYearInput').value = String(state.lumpYear);
 
@@ -285,9 +319,6 @@
 
     el('etfReturnInput').value = state.etfReturn.toFixed(1);
     el('etfReturnRange').value = String(Math.min(12, state.etfReturn));
-    for (const btn of document.querySelectorAll('[data-etf]')) {
-      btn.classList.toggle('active', Math.abs(Number(btn.dataset.etf) - state.etfReturn) < 0.01);
-    }
 
     // Active preset match
     for (const btn of document.querySelectorAll('[data-preset]')) {
@@ -371,6 +402,26 @@
       winLead.textContent = fmtMoney(0);
     }
     el('kpiBreakEven').textContent = t('kpiBreakEven', { rate: s.breakEvenEtfAnnual.toFixed(2) });
+  }
+
+  function renderMobileStrip(result) {
+    const s = result.summary;
+    const payEl = el('mobileStripPay');
+    const winEl = el('mobileStripWinner');
+    if (!payEl || !winEl) return;
+
+    payEl.textContent = s.graceMonths > 0
+      ? t('mobilePayGrace', { amt: fmtMoney(s.postGraceMonthlyPayment), pct: Math.round(s.graceJumpPercent) })
+      : t('mobilePayNormal', { amt: fmtMoney(s.postGraceMonthlyPayment) });
+
+    winEl.classList.toggle('win-prepay', s.winner === 'prepay');
+    if (s.winner === 'etf') {
+      winEl.textContent = t('mobileLeadEtf', { amt: fmtMoney(s.finalDelta, true) });
+    } else if (s.winner === 'prepay') {
+      winEl.textContent = t('mobileLeadPrepay', { amt: fmtMoney(Math.abs(s.finalDelta), true) });
+    } else {
+      winEl.textContent = t('mobileLeadTie');
+    }
   }
 
   function renderShock(result) {
@@ -507,9 +558,43 @@
     }
   }
 
+  function updateChartHover(yr) {
+    if (!chartHover) return;
+    const { rows, maxYear, padL, plotW, xOf, yOf, mode, line, dotA, dotB } = chartHover;
+    if (mode === 'bar') {
+      if (yr !== null && yr >= 1 && yr <= maxYear) {
+        const cx = padL + ((yr - 0.5) / maxYear) * plotW;
+        line.setAttribute('x1', String(cx));
+        line.setAttribute('x2', String(cx));
+        line.removeAttribute('visibility');
+      } else {
+        line.setAttribute('visibility', 'hidden');
+      }
+      return;
+    }
+    const activeYr = yr !== null ? yr : rows.length - 1;
+    const pt = rows[Math.max(0, Math.min(rows.length - 1, activeYr))];
+    if (!pt) return;
+    const hx = xOf(pt.year);
+    line.setAttribute('x1', String(hx));
+    line.setAttribute('x2', String(hx));
+    if (mode === 'net') {
+      dotA.setAttribute('cx', String(hx));
+      dotA.setAttribute('cy', String(yOf(pt.prepayNetAsset)));
+      dotB.setAttribute('cx', String(hx));
+      dotB.setAttribute('cy', String(yOf(pt.investNetAsset)));
+    } else {
+      dotA.setAttribute('cx', String(hx));
+      dotA.setAttribute('cy', String(yOf(pt.prepayBalance)));
+      dotB.setAttribute('cx', String(hx));
+      dotB.setAttribute('cy', String(yOf(pt.investEtf)));
+    }
+  }
+
   function renderChart(result) {
     const svg = el('mainChart');
     svg.replaceChildren();
+    chartHover = null;
 
     const legend = el('chartLegend');
     legend.replaceChildren();
@@ -632,13 +717,13 @@
           fill: '#a44f34', 'fill-opacity': '0.84', rx: 1
         }));
       }
-      if (hoveredYear !== null && hoveredYear >= 1 && hoveredYear <= maxYear) {
-        const cx = padL + ((hoveredYear - 0.5) / maxYear) * plotW;
-        svg.append(svgEl('line', {
-          x1: cx, y1: padT, x2: cx, y2: padT + plotH,
-          stroke: '#243028', 'stroke-width': 1.2, 'stroke-dasharray': '3 3'
-        }));
-      }
+      const hoverLine = svgEl('line', {
+        x1: padL, y1: padT, x2: padL, y2: padT + plotH,
+        stroke: '#243028', 'stroke-width': 1.2, 'stroke-dasharray': '3 3',
+        visibility: 'hidden'
+      });
+      svg.append(hoverLine);
+      chartHover = { rows, maxYear, padL, plotW, xOf, yOf, mode: 'bar', line: hoverLine, dotA: null, dotB: null };
     } else {
       const linePath = getter => rows.map((r, i) => (i === 0 ? 'M' : 'L') + xOf(r.year).toFixed(1) + ',' + yOf(getter(r)).toFixed(1)).join(' ');
 
@@ -674,21 +759,23 @@
         }));
       }
 
-      const activeYr = hoveredYear !== null ? hoveredYear : rows.length - 1;
-      const pt = rows[Math.max(0, Math.min(rows.length - 1, activeYr))];
-      const hx = xOf(pt.year);
-      svg.append(svgEl('line', {
-        x1: hx, y1: padT, x2: hx, y2: padT + plotH,
+      const hoverLine = svgEl('line', {
+        x1: padL, y1: padT, x2: padL, y2: padT + plotH,
         stroke: '#243028', 'stroke-width': 1, 'stroke-dasharray': '3 3', 'stroke-opacity': '0.55'
-      }));
-      if (activeTab === 'net') {
-        svg.append(svgEl('circle', { cx: hx, cy: yOf(pt.prepayNetAsset), r: 4.5, fill: '#2f5d49', stroke: '#fff', 'stroke-width': 1.5 }));
-        svg.append(svgEl('circle', { cx: hx, cy: yOf(pt.investNetAsset), r: 4.5, fill: '#2e5d88', stroke: '#fff', 'stroke-width': 1.5 }));
-      } else {
-        svg.append(svgEl('circle', { cx: hx, cy: yOf(pt.prepayBalance), r: 4, fill: '#2f5d49', stroke: '#fff', 'stroke-width': 1.5 }));
-        svg.append(svgEl('circle', { cx: hx, cy: yOf(pt.investEtf), r: 4.5, fill: '#2e5d88', stroke: '#fff', 'stroke-width': 1.5 }));
-      }
+      });
+      const dotA = svgEl('circle', {
+        cx: padL, cy: padT, r: activeTab === 'net' ? 4.5 : 4,
+        fill: '#2f5d49', stroke: '#fff', 'stroke-width': 1.5
+      });
+      const dotB = svgEl('circle', {
+        cx: padL, cy: padT, r: 4.5,
+        fill: '#2e5d88', stroke: '#fff', 'stroke-width': 1.5
+      });
+      svg.append(hoverLine, dotA, dotB);
+      chartHover = { rows, maxYear, padL, plotW, xOf, yOf, mode: activeTab, line: hoverLine, dotA, dotB };
     }
+
+    updateChartHover(hoveredYear);
 
     // Transparent hover capture rect
     const overlay = svgEl('rect', {
@@ -697,6 +784,7 @@
     });
     const pickYear = clientX => {
       const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
       const relX = ((clientX - rect.left) / rect.width) * W;
       const frac = Math.max(0, Math.min(1, (relX - padL) / plotW));
       const yr = activeTab === 'bar'
@@ -705,7 +793,7 @@
       if (yr !== hoveredYear) {
         hoveredYear = yr;
         updateChartReadout(yr);
-        renderChart(result);
+        updateChartHover(yr);
       }
     };
     overlay.addEventListener('pointermove', e => pickYear(e.clientX));
@@ -725,7 +813,7 @@
     const basePayLabel = scheduleMode === 'monthly' ? t('colBasePayMonth') : t('colBasePayYear');
     const headers = [
       periodLabel, basePayLabel, t('colPrincipal'), t('colInterest'),
-      t('colBaseBal'), t('colPrepayBal'), t('colEtfVal'),
+      t('colBaseBal'), t('colPrepayBal'), t('colPrepayEtf'), t('colEtfVal'),
       t('colPrepayNet'), t('colEtfNet'), t('colDelta')
     ];
     const hRow = document.createElement('tr');
@@ -772,6 +860,7 @@
         Math.round(r.baseInterest).toLocaleString('en-US'),
         Math.round(r.baseBalance).toLocaleString('en-US'),
         Math.round(r.prepayBalance).toLocaleString('en-US'),
+        Math.round(r.prepayEtf).toLocaleString('en-US'),
         Math.round(r.investEtf).toLocaleString('en-US'),
         Math.round(r.prepayNetAsset).toLocaleString('en-US'),
         Math.round(r.investNetAsset).toLocaleString('en-US')
@@ -794,6 +883,7 @@
   function recalculateAndRender() {
     lastResult = simulate(state);
     renderKpis(lastResult);
+    renderMobileStrip(lastResult);
     renderShock(lastResult);
     renderChart(lastResult);
     renderTable(lastResult);
@@ -902,13 +992,26 @@
     }
   };
   el('etfReturnRange').oninput = e => updateState({ etfReturn: Number(e.target.value) });
-  for (const btn of document.querySelectorAll('[data-etf]')) {
-    btn.onclick = () => updateState({ etfReturn: Number(btn.dataset.etf) });
-  }
+
+  el('mobileStrip').onclick = () => {
+    const results = document.querySelector('.results-col');
+    if (results) results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   el('resetBtn').onclick = () => {
+    const prevState = { ...state };
+    const prevTab = activeTab;
     hoveredYear = null;
     updateState({ ...DEFAULTS });
+    showToast(t('resetDone'), {
+      actionLabel: t('undo'),
+      duration: 5000,
+      onAction: () => {
+        activeTab = prevTab;
+        updateState(prevState);
+        showToast(t('undoDone'));
+      }
+    });
   };
 
   for (const tabBtn of document.querySelectorAll('[data-tab]')) {
@@ -938,7 +1041,7 @@
       scheduleMode === 'monthly' ? t('colMonth') : t('colYear'),
       scheduleMode === 'monthly' ? t('colBasePayMonth') : t('colBasePayYear'),
       t('colPrincipal'), t('colInterest'), t('colBaseBal'),
-      t('colPrepayPay'), t('colPrepayInt'), t('colPrepayBal'),
+      t('colPrepayPay'), t('colPrepayInt'), t('colPrepayBal'), t('colPrepayEtf'),
       t('colEtfVal'), t('colPrepayNet'), t('colEtfNet'), t('colDelta')
     ];
     const csv = buildCsv(lastResult, headers, scheduleMode);
@@ -954,27 +1057,50 @@
     showToast(t('csvExported'));
   };
 
+  function buildShareText(shareUrl) {
+    if (!lastResult) return shareUrl;
+    const s = lastResult.summary;
+    const verdict = s.winner === 'etf'
+      ? t('mobileLeadEtf', { amt: fmtMoney(s.finalDelta, true) })
+      : (s.winner === 'prepay'
+        ? t('mobileLeadPrepay', { amt: fmtMoney(Math.abs(s.finalDelta), true) })
+        : t('mobileLeadTie'));
+    const vars = {
+      title: t('appTitle'),
+      principal: fmtMoney(state.principal, true),
+      rate: state.rate.toFixed(2).replace(/\.?0+$/, ''),
+      years: state.years,
+      grace: state.graceYears,
+      pay: fmtMoney(s.postGraceMonthlyPayment),
+      pct: Math.round(s.graceJumpPercent),
+      verdict
+    };
+    const line = s.graceMonths > 0 ? t('shareSummaryGrace', vars) : t('shareSummaryNoGrace', vars);
+    return line + ' ' + shareUrl;
+  }
+
   el('shareBtn').onclick = async () => {
     const base = (location.protocol === 'https:' || location.protocol === 'http:')
       ? location.origin + location.pathname
       : 'https://peterkuo.github.io/mortgage-lab/';
     const shareUrl = base + buildShareHash();
+    const sharePayload = buildShareText(shareUrl);
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
+        await navigator.clipboard.writeText(sharePayload);
         showToast(t('copied'));
         return;
       }
     } catch {}
     if (navigator.share) {
       try {
-        await navigator.share({ title: t('appTitle'), url: shareUrl });
+        await navigator.share({ title: t('appTitle'), text: sharePayload, url: shareUrl });
         return;
       } catch {}
     }
     try {
       const ta = document.createElement('textarea');
-      ta.value = shareUrl;
+      ta.value = sharePayload;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.append(ta);

@@ -207,10 +207,35 @@ button:active { filter: brightness(0.93); }
 .controls-panel {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 12px;
   position: sticky;
   top: 14px;
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
+
+.mobile-strip {
+  display: none;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 254, 249, 0.96);
+  box-shadow: 0 4px 14px rgba(36, 48, 40, 0.08);
+  font-size: 0.82rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  min-height: 44px;
+}
+.mobile-strip-pay { color: var(--ink); }
+.mobile-strip-win { color: var(--accent-etf); white-space: nowrap; }
+.mobile-strip-win.win-prepay { color: var(--accent); }
 
 .presets-block { display: flex; flex-direction: column; gap: 7px; }
 .block-label { font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); }
@@ -290,12 +315,62 @@ input[type="number"] {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+.input-unit-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-unit-wrap input[type="number"] {
+  padding-inline-end: 3.4rem;
+}
+.input-unit {
+  position: absolute;
+  inset-inline-end: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  pointer-events: none;
+  user-select: none;
+}
 input[type="range"] {
   width: 100%;
-  height: 28px;
+  height: 36px;
   margin: 0;
   accent-color: var(--accent);
   cursor: pointer;
+}
+
+.adv-details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 0 11px;
+}
+.adv-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.adv-details summary::-webkit-details-marker { display: none; }
+.adv-details summary::after {
+  content: "+";
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.adv-details[open] summary::after { content: "−"; }
+.adv-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 2px 0 12px;
+  border-top: 1px solid var(--line);
 }
 
 .segmented {
@@ -308,7 +383,7 @@ input[type="range"] {
   border-radius: 10px;
 }
 .seg-btn {
-  min-height: 38px;
+  min-height: 44px;
   padding: 4px 10px;
   font-size: 0.83rem;
   font-weight: 600;
@@ -317,8 +392,8 @@ input[type="range"] {
   border-radius: 7px;
   white-space: nowrap;
 }
-.segmented-xs .seg-btn { min-height: 36px; font-size: 0.78rem; padding: 4px 9px; }
-.segmented-sm .seg-btn { min-height: 38px; font-size: 0.82rem; padding: 4px 11px; }
+.segmented-xs .seg-btn { min-height: 44px; font-size: 0.78rem; padding: 4px 9px; }
+.segmented-sm .seg-btn { min-height: 44px; font-size: 0.82rem; padding: 4px 11px; }
 .seg-btn.active {
   background: var(--surface);
   color: var(--ink);
@@ -334,7 +409,7 @@ input[type="range"] {
   grid-template-columns: repeat(5, 1fr);
 }
 .pill {
-  min-height: 38px;
+  min-height: 44px;
   min-width: 0;
   flex: 1;
   padding: 2px 6px;
@@ -346,9 +421,9 @@ input[type="range"] {
   font-variant-numeric: tabular-nums;
 }
 .pill.active {
-  background: var(--accent);
+  background: var(--accent-soft);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--accent);
 }
 
 .checkbox-row {
@@ -358,7 +433,7 @@ input[type="range"] {
   font-size: 0.83rem;
   color: var(--ink);
   cursor: pointer;
-  min-height: 36px;
+  min-height: 44px;
 }
 .checkbox-row input[type="checkbox"] {
   width: 18px;
@@ -466,20 +541,22 @@ input[type="range"] {
 .dot-etf { background: var(--accent-etf); }
 .dot-base { background: #8f9690; }
 
-.shock-body { display: flex; flex-direction: column; gap: 10px; }
-.shock-row { display: flex; flex-direction: column; gap: 4px; }
+.shock-panel { padding: 12px 15px; }
+.shock-panel .panel-head { margin-bottom: 8px; }
+.shock-body { display: flex; flex-direction: column; gap: 7px; }
+.shock-row { display: flex; flex-direction: column; gap: 3px; }
 .shock-row-meta {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font-size: 0.83rem;
+  font-size: 0.82rem;
 }
 .shock-row-meta strong { font-variant-numeric: tabular-nums; }
 .shock-track {
-  height: 22px;
+  height: 16px;
   background: var(--surface-2);
-  border-radius: 7px;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
 }
@@ -490,19 +567,19 @@ input[type="range"] {
 .shock-seg-int { background: var(--accent-warn); opacity: 0.86; }
 .shock-seg-pri { background: var(--accent); }
 .shock-jump-note {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 650;
   color: var(--accent-warn);
   font-variant-numeric: tabular-nums;
 }
 .stress-strip {
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px dashed var(--line);
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
-  font-size: 0.79rem;
+  gap: 4px 16px;
+  font-size: 0.78rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -618,23 +695,43 @@ tbody tr.row-payoff td:first-child::after {
 .delta-pos { color: var(--accent-etf); font-weight: 600; }
 .delta-neg { color: var(--accent); font-weight: 600; }
 
-/* Toast */
+/* Toast (Top Layer via popover="manual") */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   left: 50%;
   bottom: max(20px, env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   background: var(--ink);
   color: var(--surface);
-  padding: 9px 18px;
+  padding: 8px 16px;
   border-radius: 999px;
   font-size: 0.86rem;
   font-weight: 600;
   z-index: 50;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-  pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 32rem);
+  pointer-events: auto;
 }
 .toast[hidden] { display: none; }
+.toast:popover-open { display: inline-flex; }
+.toast-undo {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 254, 249, 0.35);
+  background: rgba(255, 254, 249, 0.16);
+  color: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.toast-undo:hover { background: rgba(255, 254, 249, 0.28); }
 
 /* Help Dialog */
 dialog {
@@ -744,7 +841,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 }
 @media (max-width: 920px) {
   .workspace { grid-template-columns: 1fr; }
-  .controls-panel { position: static; }
+  .controls-panel { position: static; max-height: none; overflow-y: visible; }
+  .mobile-strip {
+    display: flex;
+    position: sticky;
+    top: max(6px, env(safe-area-inset-top, 0px));
+    z-index: 20;
+  }
 }
 @media (max-width: 560px) {
   .top-actions { width: 100%; justify-content: space-between; }
@@ -778,7 +881,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
         <div class="brand-line">
           <h1 id="appTitle" data-text="appTitle">Mortgage Lab</h1>
           <span class="meta-line" dir="ltr">
-            <small id="version" class="version-tag">v001</small>
+            <small id="version" class="version-tag">v003</small>
             <small class="author-tag">by TaiOne</small>
           </span>
         </div>
@@ -790,6 +893,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
         <button id="help" type="button" class="btn-icon" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <button id="mobileStrip" type="button" class="mobile-strip" aria-live="polite">
+      <span id="mobileStripPay" class="mobile-strip-pay" dir="ltr">—</span>
+      <span id="mobileStripWinner" class="mobile-strip-win" dir="ltr">—</span>
+    </button>
 
     <main class="workspace">
       <!-- Left: Control Panel -->
@@ -806,10 +914,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 
         <div class="section-head">
           <h2 data-text="sectionLoan">Loan Terms</h2>
-          <div class="segmented segmented-xs" role="group" aria-label="Input unit">
-            <button type="button" id="unitWan" class="seg-btn active" data-text="unitWan">10k (萬)</button>
-            <button type="button" id="unitFull" class="seg-btn" data-text="unitFull">Exact $</button>
-          </div>
         </div>
 
         <div class="field">
@@ -817,7 +921,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
             <label for="principalInput" data-text="principalLabel">Loan amount</label>
             <span id="principalHint" class="field-hint" dir="ltr">NT$10,000,000</span>
           </div>
-          <input id="principalInput" type="number" inputmode="decimal" min="10" max="20000" step="50" value="1000">
+          <div class="input-unit-wrap">
+            <input id="principalInput" type="number" inputmode="decimal" min="10" max="20000" step="50" value="1000">
+            <span id="principalUnit" class="input-unit" aria-hidden="true">10k</span>
+          </div>
           <input id="principalRange" type="range" min="1000000" max="40000000" step="500000" value="10000000" aria-label="Loan amount slider">
         </div>
 
@@ -871,42 +978,54 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
             <label for="extraMonthlyInput" data-text="extraMonthlyLabel">Monthly extra budget</label>
             <span id="extraMonthlyHint" class="field-hint" dir="ltr">NT$10,000</span>
           </div>
-          <input id="extraMonthlyInput" type="number" inputmode="numeric" min="0" max="5000000" step="1000" value="10000">
+          <div class="input-unit-wrap">
+            <input id="extraMonthlyInput" type="number" inputmode="numeric" min="0" max="5000000" step="1000" value="10000">
+            <span id="extraMonthlyUnit" class="input-unit" aria-hidden="true">$/mo</span>
+          </div>
           <input id="extraMonthlyRange" type="range" min="0" max="80000" step="1000" value="10000" aria-label="Monthly extra budget slider">
         </div>
 
-        <div class="field-pair field-pair-end">
-          <div class="field">
-            <div class="field-row">
-              <label for="lumpSumInput" data-text="lumpSumLabel">One-time lump sum</label>
-              <span id="lumpSumHint" class="field-hint" dir="ltr">NT$300,000</span>
-            </div>
-            <input id="lumpSumInput" type="number" inputmode="decimal" min="0" max="20000" step="10" value="30">
-          </div>
-          <div class="field">
-            <label for="lumpYearInput" data-text="lumpYearLabel">Lump sum at year</label>
-            <input id="lumpYearInput" type="number" inputmode="numeric" min="1" max="50" step="1" value="3">
-          </div>
-        </div>
-
-        <label class="checkbox-row">
-          <input id="afterGraceCheck" type="checkbox">
-          <span data-text="afterGraceLabel">Start monthly extra after grace period</span>
-        </label>
-
         <div class="field">
-          <div class="field-row">
-            <label for="etfReturnInput" data-text="etfReturnLabel">ETF annual return (%)</label>
-            <div class="mini-pills">
-              <button type="button" class="pill" data-etf="5">5%</button>
-              <button type="button" class="pill active" data-etf="7">7%</button>
-              <button type="button" class="pill" data-etf="9">9%</button>
-            </div>
-          </div>
+          <label for="etfReturnInput" data-text="etfReturnLabel">ETF annual return (%)</label>
           <input id="etfReturnInput" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="7.0">
           <input id="etfReturnRange" type="range" min="0" max="12" step="0.1" value="7.0" aria-label="ETF annual return slider">
           <p class="tiny-note" data-text="etfHint">Assumed net annual return (after fees/tax). Educational simulation only.</p>
         </div>
+
+        <details id="advDetails" class="adv-details">
+          <summary data-text="advTitle">Advanced repayment &amp; unit</summary>
+          <div class="adv-body">
+            <div class="field-pair field-pair-end">
+              <div class="field">
+                <div class="field-row">
+                  <label for="lumpSumInput" data-text="lumpSumLabel">One-time lump sum</label>
+                  <span id="lumpSumHint" class="field-hint" dir="ltr">NT$300,000</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input id="lumpSumInput" type="number" inputmode="decimal" min="0" max="20000" step="10" value="30">
+                  <span id="lumpSumUnit" class="input-unit" aria-hidden="true">10k</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="lumpYearInput" data-text="lumpYearLabel">Lump sum at year</label>
+                <input id="lumpYearInput" type="number" inputmode="numeric" min="1" max="50" step="1" value="3">
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input id="afterGraceCheck" type="checkbox">
+              <span data-text="afterGraceLabel">Start monthly extra after grace period</span>
+            </label>
+
+            <div class="field">
+              <span class="field-label" data-text="unitLabel">Input unit</span>
+              <div class="segmented segmented-xs" role="group" aria-label="Input unit">
+                <button type="button" id="unitWan" class="seg-btn active" data-text="unitWan">10k (萬)</button>
+                <button type="button" id="unitFull" class="seg-btn" data-text="unitFull">Exact $</button>
+              </div>
+            </div>
+          </div>
+        </details>
 
         <button id="resetBtn" type="button" class="btn-ghost" data-text="clear">Reset defaults</button>
       </aside>
@@ -1009,7 +1128,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
@@ -1063,7 +1182,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1075,8 +1194,11 @@ const messages = {
     "appSubtitle": "Amortization · Grace Period Shock · Prepay vs ETF",
     "betaBadge": "Beta",
     "share": "Share",
-    "copied": "Link copied",
+    "copied": "Summary & link copied",
     "copyFail": "Copy failed — select URL",
+    "resetDone": "Defaults restored",
+    "undo": "Undo",
+    "undoDone": "Restored previous settings",
     "language": "Language",
     "auto": "Automatic",
     "help": "Help",
@@ -1113,9 +1235,13 @@ const messages = {
     "presetEqualPrincipal": "10M · 20y · Equal principal",
     "sectionLoan": "Loan Terms",
     "sectionExtra": "Extra Cash & ETF Showdown",
+    "advTitle": "Advanced repayment & unit",
     "unitLabel": "Input unit",
     "unitWan": "10k (萬)",
     "unitFull": "Exact $",
+    "unitSuffixWan": "10k",
+    "unitSuffixFull": "$",
+    "unitSuffixMonthly": "$/mo",
     "principalLabel": "Loan amount",
     "rateLabel": "Annual rate (%)",
     "yearsLabel": "Loan term (years)",
@@ -1170,7 +1296,7 @@ const messages = {
     "chartCrossover": "Crossover around Yr {y}",
     "chartGraceZone": "Grace",
     "chartYearPrefix": "Yr ",
-    "chartNetNote": "Apples-to-apples budget: after early payoff, freed-up loan payments also compound in the same ETF.",
+    "chartNetNote": "Net worth = ETF value − remaining loan (excludes home equity). After early payoff, freed-up payments compound in the same ETF.",
     "chartBalNote": "Compares remaining mortgage debt against the ETF portfolio under identical monthly cash outflow.",
     "chartBarNote": "Annual baseline payments broken down into principal and interest. Shaded area marks interest-only grace years.",
     "scheduleTitle": "Amortization Schedule",
@@ -1189,6 +1315,7 @@ const messages = {
     "colPrepayPay": "Prepay total",
     "colPrepayInt": "Prepay int.",
     "colPrepayBal": "Prepay bal.",
+    "colPrepayEtf": "Prepay ETF",
     "colEtfVal": "ETF value",
     "colPrepayNet": "Net (Prepay)",
     "colEtfNet": "Net (ETF)",
@@ -1207,7 +1334,14 @@ const messages = {
     "moShort": "mo",
     "errorBanner": "Something went wrong while rendering. Your browser may have stale or invalid saved settings.",
     "errorReset": "Reset & reload",
-    "csvFilename": "mortgage-lab-schedule.csv"
+    "csvFilename": "mortgage-lab-schedule.csv",
+    "mobilePayGrace": "Post-grace {amt} (+{pct}%)",
+    "mobilePayNormal": "Monthly {amt}",
+    "mobileLeadEtf": "ETF +{amt}",
+    "mobileLeadPrepay": "Prepay +{amt}",
+    "mobileLeadTie": "Dead heat",
+    "shareSummaryGrace": "[{title}] {principal} · {rate}% · {years}y ({grace}y grace) | Post-grace {pay}/mo (+{pct}%) | {verdict}",
+    "shareSummaryNoGrace": "[{title}] {principal} · {rate}% · {years}y | Monthly {pay}/mo | {verdict}"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1215,8 +1349,11 @@ const messages = {
     "appSubtitle": "本息／本金攤還・寬限期衝擊・提前還款 vs ETF",
     "betaBadge": "Beta",
     "share": "分享",
-    "copied": "已複製試算連結",
+    "copied": "已複製戰報與連結",
     "copyFail": "複製失敗，請手動選取網址",
+    "resetDone": "已重設為預設值",
+    "undo": "復原",
+    "undoDone": "已復原先前設定",
     "language": "語言",
     "auto": "自動偵測",
     "help": "使用說明",
@@ -1253,9 +1390,13 @@ const messages = {
     "presetEqualPrincipal": "1,000萬・20年・本金均攤",
     "sectionLoan": "房貸條件",
     "sectionExtra": "多餘資金與 ETF 對決",
+    "advTitle": "進階還款與單位設定",
     "unitLabel": "金額單位",
     "unitWan": "萬元",
     "unitFull": "元",
+    "unitSuffixWan": "萬",
+    "unitSuffixFull": "元",
+    "unitSuffixMonthly": "元/月",
     "principalLabel": "貸款總額",
     "rateLabel": "年利率 (%)",
     "yearsLabel": "貸款年限（年）",
@@ -1310,7 +1451,7 @@ const messages = {
     "chartCrossover": "約第 {y} 年出現黃金交叉",
     "chartGraceZone": "寬限期",
     "chartYearPrefix": "第 ",
-    "chartNetNote": "同預算公平比較：提前還清後，原本的月付金與多餘資金會自動轉入同一檔 ETF 複利滾存。",
+    "chartNetNote": "淨資產＝ETF 市值 − 剩餘房貸（不含房屋本身估值）。提前還清後，省下的月付金會自動轉投同一檔 ETF 複利滾存。",
     "chartBalNote": "以相同總支出比較剩餘房貸負債與 ETF 投資組合市值的消長。",
     "chartBarNote": "原方案每年攤還的本金與利息比例，淺色底帶標示只繳利息的寬限期。",
     "scheduleTitle": "攤還明細表",
@@ -1329,6 +1470,7 @@ const messages = {
     "colPrepayPay": "還款方案支出",
     "colPrepayInt": "還款方案利息",
     "colPrepayBal": "還款剩餘本金",
+    "colPrepayEtf": "還款轉投 ETF",
     "colEtfVal": "ETF 市值",
     "colPrepayNet": "還款淨資產",
     "colEtfNet": "ETF 淨資產",
@@ -1347,7 +1489,14 @@ const messages = {
     "moShort": "個月",
     "errorBanner": "畫面計算時發生異常，可能是本機暫存設定已過期或毀損。",
     "errorReset": "重設並重新載入",
-    "csvFilename": "mortgage-lab-schedule.csv"
+    "csvFilename": "mortgage-lab-schedule.csv",
+    "mobilePayGrace": "寬限後 {amt} (+{pct}%)",
+    "mobilePayNormal": "首月 {amt}",
+    "mobileLeadEtf": "ETF 勝 +{amt}",
+    "mobileLeadPrepay": "還款勝 +{amt}",
+    "mobileLeadTie": "兩者打平",
+    "shareSummaryGrace": "【{title}】{principal}・{rate}%・{years}年（寬限{grace}年）｜寬限後月付 {pay}（+{pct}%）｜{verdict}",
+    "shareSummaryNoGrace": "【{title}】{principal}・{rate}%・{years}年｜首月月付 {pay}｜{verdict}"
   }
 };
 
@@ -1413,7 +1562,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       extraMonthly: 10000,
       lumpSum: 0,
       lumpYear: 5,
-      afterGrace: false,
+      afterGrace: true,
       etfReturn: 7.0
     },
     {
@@ -1779,6 +1928,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         Math.round(r.prepayLoanPaid),
         Math.round(r.prepayInterest),
         Math.round(r.prepayBalance),
+        Math.round(r.prepayEtf),
         Math.round(r.investEtf),
         Math.round(r.prepayNetAsset),
         Math.round(r.investNetAsset),
@@ -1856,6 +2006,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   let lastResult = null;
   let hoveredYear = null;
   let toastTimer = null;
+  let chartHover = null;
 
   function loadSaved() {
     try {
@@ -2003,12 +2154,42 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     return sign + Math.round(abs);
   }
 
-  function showToast(msg) {
+  function hideToast() {
     const toast = el('toast');
-    toast.textContent = msg;
-    toast.hidden = false;
+    if (!toast) return;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.hidden = true; }, 1800);
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    toast.hidden = true;
+    toast.replaceChildren();
+  }
+
+  function showToast(msg, opts = {}) {
+    const toast = el('toast');
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = msg;
+    toast.append(span);
+    if (opts.actionLabel && typeof opts.onAction === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-undo';
+      btn.textContent = opts.actionLabel;
+      btn.onclick = () => {
+        hideToast();
+        opts.onAction();
+      };
+      toast.append(btn);
+    }
+    toast.hidden = false;
+    try {
+      if (typeof toast.showPopover === 'function') {
+        if (!toast.matches(':popover-open')) toast.showPopover();
+      }
+    } catch {}
+    const duration = opts.duration || 2200;
+    toastTimer = setTimeout(hideToast, duration);
   }
 
   function applyTranslations() {
@@ -2017,7 +2198,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     document.documentElement.lang = code;
     document.documentElement.dir = 'ltr';
     document.title = dict.appTitle;
-    el('version').textContent = RELEASE + ' · ' + dict.betaBadge;
+    el('version').textContent = RELEASE;
     languageSelect.options[0].textContent = dict.auto;
     languageSelect.value = choice || 'auto';
     for (const id of ['language', 'help', 'close']) {
@@ -2055,6 +2236,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     el('principalHint').textContent = isWan
       ? fmtMoney(state.principal)
       : (currentLang() === 'zh-TW' ? (state.principal / 10000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' 萬' : fmtMoney(state.principal, true));
+    el('principalUnit').textContent = isWan ? t('unitSuffixWan') : t('unitSuffixFull');
 
     el('rateInput').value = state.rate.toFixed(2);
     el('rateRange').value = String(Math.min(6, state.rate));
@@ -2077,6 +2259,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     el('extraMonthlyInput').value = String(state.extraMonthly);
     el('extraMonthlyRange').value = String(Math.min(80000, state.extraMonthly));
     el('extraMonthlyHint').textContent = fmtMoney(state.extraMonthly);
+    el('extraMonthlyUnit').textContent = t('unitSuffixMonthly');
 
     const lsInput = el('lumpSumInput');
     if (isWan) {
@@ -2087,6 +2270,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       lsInput.value = String(state.lumpSum);
     }
     el('lumpSumHint').textContent = fmtMoney(state.lumpSum);
+    el('lumpSumUnit').textContent = isWan ? t('unitSuffixWan') : t('unitSuffixFull');
     el('lumpYearInput').max = String(state.years);
     el('lumpYearInput').value = String(state.lumpYear);
 
@@ -2094,9 +2278,6 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
     el('etfReturnInput').value = state.etfReturn.toFixed(1);
     el('etfReturnRange').value = String(Math.min(12, state.etfReturn));
-    for (const btn of document.querySelectorAll('[data-etf]')) {
-      btn.classList.toggle('active', Math.abs(Number(btn.dataset.etf) - state.etfReturn) < 0.01);
-    }
 
     // Active preset match
     for (const btn of document.querySelectorAll('[data-preset]')) {
@@ -2180,6 +2361,26 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       winLead.textContent = fmtMoney(0);
     }
     el('kpiBreakEven').textContent = t('kpiBreakEven', { rate: s.breakEvenEtfAnnual.toFixed(2) });
+  }
+
+  function renderMobileStrip(result) {
+    const s = result.summary;
+    const payEl = el('mobileStripPay');
+    const winEl = el('mobileStripWinner');
+    if (!payEl || !winEl) return;
+
+    payEl.textContent = s.graceMonths > 0
+      ? t('mobilePayGrace', { amt: fmtMoney(s.postGraceMonthlyPayment), pct: Math.round(s.graceJumpPercent) })
+      : t('mobilePayNormal', { amt: fmtMoney(s.postGraceMonthlyPayment) });
+
+    winEl.classList.toggle('win-prepay', s.winner === 'prepay');
+    if (s.winner === 'etf') {
+      winEl.textContent = t('mobileLeadEtf', { amt: fmtMoney(s.finalDelta, true) });
+    } else if (s.winner === 'prepay') {
+      winEl.textContent = t('mobileLeadPrepay', { amt: fmtMoney(Math.abs(s.finalDelta), true) });
+    } else {
+      winEl.textContent = t('mobileLeadTie');
+    }
   }
 
   function renderShock(result) {
@@ -2316,9 +2517,43 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     }
   }
 
+  function updateChartHover(yr) {
+    if (!chartHover) return;
+    const { rows, maxYear, padL, plotW, xOf, yOf, mode, line, dotA, dotB } = chartHover;
+    if (mode === 'bar') {
+      if (yr !== null && yr >= 1 && yr <= maxYear) {
+        const cx = padL + ((yr - 0.5) / maxYear) * plotW;
+        line.setAttribute('x1', String(cx));
+        line.setAttribute('x2', String(cx));
+        line.removeAttribute('visibility');
+      } else {
+        line.setAttribute('visibility', 'hidden');
+      }
+      return;
+    }
+    const activeYr = yr !== null ? yr : rows.length - 1;
+    const pt = rows[Math.max(0, Math.min(rows.length - 1, activeYr))];
+    if (!pt) return;
+    const hx = xOf(pt.year);
+    line.setAttribute('x1', String(hx));
+    line.setAttribute('x2', String(hx));
+    if (mode === 'net') {
+      dotA.setAttribute('cx', String(hx));
+      dotA.setAttribute('cy', String(yOf(pt.prepayNetAsset)));
+      dotB.setAttribute('cx', String(hx));
+      dotB.setAttribute('cy', String(yOf(pt.investNetAsset)));
+    } else {
+      dotA.setAttribute('cx', String(hx));
+      dotA.setAttribute('cy', String(yOf(pt.prepayBalance)));
+      dotB.setAttribute('cx', String(hx));
+      dotB.setAttribute('cy', String(yOf(pt.investEtf)));
+    }
+  }
+
   function renderChart(result) {
     const svg = el('mainChart');
     svg.replaceChildren();
+    chartHover = null;
 
     const legend = el('chartLegend');
     legend.replaceChildren();
@@ -2441,13 +2676,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
           fill: '#a44f34', 'fill-opacity': '0.84', rx: 1
         }));
       }
-      if (hoveredYear !== null && hoveredYear >= 1 && hoveredYear <= maxYear) {
-        const cx = padL + ((hoveredYear - 0.5) / maxYear) * plotW;
-        svg.append(svgEl('line', {
-          x1: cx, y1: padT, x2: cx, y2: padT + plotH,
-          stroke: '#243028', 'stroke-width': 1.2, 'stroke-dasharray': '3 3'
-        }));
-      }
+      const hoverLine = svgEl('line', {
+        x1: padL, y1: padT, x2: padL, y2: padT + plotH,
+        stroke: '#243028', 'stroke-width': 1.2, 'stroke-dasharray': '3 3',
+        visibility: 'hidden'
+      });
+      svg.append(hoverLine);
+      chartHover = { rows, maxYear, padL, plotW, xOf, yOf, mode: 'bar', line: hoverLine, dotA: null, dotB: null };
     } else {
       const linePath = getter => rows.map((r, i) => (i === 0 ? 'M' : 'L') + xOf(r.year).toFixed(1) + ',' + yOf(getter(r)).toFixed(1)).join(' ');
 
@@ -2483,21 +2718,23 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         }));
       }
 
-      const activeYr = hoveredYear !== null ? hoveredYear : rows.length - 1;
-      const pt = rows[Math.max(0, Math.min(rows.length - 1, activeYr))];
-      const hx = xOf(pt.year);
-      svg.append(svgEl('line', {
-        x1: hx, y1: padT, x2: hx, y2: padT + plotH,
+      const hoverLine = svgEl('line', {
+        x1: padL, y1: padT, x2: padL, y2: padT + plotH,
         stroke: '#243028', 'stroke-width': 1, 'stroke-dasharray': '3 3', 'stroke-opacity': '0.55'
-      }));
-      if (activeTab === 'net') {
-        svg.append(svgEl('circle', { cx: hx, cy: yOf(pt.prepayNetAsset), r: 4.5, fill: '#2f5d49', stroke: '#fff', 'stroke-width': 1.5 }));
-        svg.append(svgEl('circle', { cx: hx, cy: yOf(pt.investNetAsset), r: 4.5, fill: '#2e5d88', stroke: '#fff', 'stroke-width': 1.5 }));
-      } else {
-        svg.append(svgEl('circle', { cx: hx, cy: yOf(pt.prepayBalance), r: 4, fill: '#2f5d49', stroke: '#fff', 'stroke-width': 1.5 }));
-        svg.append(svgEl('circle', { cx: hx, cy: yOf(pt.investEtf), r: 4.5, fill: '#2e5d88', stroke: '#fff', 'stroke-width': 1.5 }));
-      }
+      });
+      const dotA = svgEl('circle', {
+        cx: padL, cy: padT, r: activeTab === 'net' ? 4.5 : 4,
+        fill: '#2f5d49', stroke: '#fff', 'stroke-width': 1.5
+      });
+      const dotB = svgEl('circle', {
+        cx: padL, cy: padT, r: 4.5,
+        fill: '#2e5d88', stroke: '#fff', 'stroke-width': 1.5
+      });
+      svg.append(hoverLine, dotA, dotB);
+      chartHover = { rows, maxYear, padL, plotW, xOf, yOf, mode: activeTab, line: hoverLine, dotA, dotB };
     }
+
+    updateChartHover(hoveredYear);
 
     // Transparent hover capture rect
     const overlay = svgEl('rect', {
@@ -2506,6 +2743,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     });
     const pickYear = clientX => {
       const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
       const relX = ((clientX - rect.left) / rect.width) * W;
       const frac = Math.max(0, Math.min(1, (relX - padL) / plotW));
       const yr = activeTab === 'bar'
@@ -2514,7 +2752,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       if (yr !== hoveredYear) {
         hoveredYear = yr;
         updateChartReadout(yr);
-        renderChart(result);
+        updateChartHover(yr);
       }
     };
     overlay.addEventListener('pointermove', e => pickYear(e.clientX));
@@ -2534,7 +2772,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const basePayLabel = scheduleMode === 'monthly' ? t('colBasePayMonth') : t('colBasePayYear');
     const headers = [
       periodLabel, basePayLabel, t('colPrincipal'), t('colInterest'),
-      t('colBaseBal'), t('colPrepayBal'), t('colEtfVal'),
+      t('colBaseBal'), t('colPrepayBal'), t('colPrepayEtf'), t('colEtfVal'),
       t('colPrepayNet'), t('colEtfNet'), t('colDelta')
     ];
     const hRow = document.createElement('tr');
@@ -2581,6 +2819,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         Math.round(r.baseInterest).toLocaleString('en-US'),
         Math.round(r.baseBalance).toLocaleString('en-US'),
         Math.round(r.prepayBalance).toLocaleString('en-US'),
+        Math.round(r.prepayEtf).toLocaleString('en-US'),
         Math.round(r.investEtf).toLocaleString('en-US'),
         Math.round(r.prepayNetAsset).toLocaleString('en-US'),
         Math.round(r.investNetAsset).toLocaleString('en-US')
@@ -2603,6 +2842,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   function recalculateAndRender() {
     lastResult = simulate(state);
     renderKpis(lastResult);
+    renderMobileStrip(lastResult);
     renderShock(lastResult);
     renderChart(lastResult);
     renderTable(lastResult);
@@ -2711,13 +2951,26 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     }
   };
   el('etfReturnRange').oninput = e => updateState({ etfReturn: Number(e.target.value) });
-  for (const btn of document.querySelectorAll('[data-etf]')) {
-    btn.onclick = () => updateState({ etfReturn: Number(btn.dataset.etf) });
-  }
+
+  el('mobileStrip').onclick = () => {
+    const results = document.querySelector('.results-col');
+    if (results) results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   el('resetBtn').onclick = () => {
+    const prevState = { ...state };
+    const prevTab = activeTab;
     hoveredYear = null;
     updateState({ ...DEFAULTS });
+    showToast(t('resetDone'), {
+      actionLabel: t('undo'),
+      duration: 5000,
+      onAction: () => {
+        activeTab = prevTab;
+        updateState(prevState);
+        showToast(t('undoDone'));
+      }
+    });
   };
 
   for (const tabBtn of document.querySelectorAll('[data-tab]')) {
@@ -2747,7 +3000,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       scheduleMode === 'monthly' ? t('colMonth') : t('colYear'),
       scheduleMode === 'monthly' ? t('colBasePayMonth') : t('colBasePayYear'),
       t('colPrincipal'), t('colInterest'), t('colBaseBal'),
-      t('colPrepayPay'), t('colPrepayInt'), t('colPrepayBal'),
+      t('colPrepayPay'), t('colPrepayInt'), t('colPrepayBal'), t('colPrepayEtf'),
       t('colEtfVal'), t('colPrepayNet'), t('colEtfNet'), t('colDelta')
     ];
     const csv = buildCsv(lastResult, headers, scheduleMode);
@@ -2763,27 +3016,50 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     showToast(t('csvExported'));
   };
 
+  function buildShareText(shareUrl) {
+    if (!lastResult) return shareUrl;
+    const s = lastResult.summary;
+    const verdict = s.winner === 'etf'
+      ? t('mobileLeadEtf', { amt: fmtMoney(s.finalDelta, true) })
+      : (s.winner === 'prepay'
+        ? t('mobileLeadPrepay', { amt: fmtMoney(Math.abs(s.finalDelta), true) })
+        : t('mobileLeadTie'));
+    const vars = {
+      title: t('appTitle'),
+      principal: fmtMoney(state.principal, true),
+      rate: state.rate.toFixed(2).replace(/\.?0+$/, ''),
+      years: state.years,
+      grace: state.graceYears,
+      pay: fmtMoney(s.postGraceMonthlyPayment),
+      pct: Math.round(s.graceJumpPercent),
+      verdict
+    };
+    const line = s.graceMonths > 0 ? t('shareSummaryGrace', vars) : t('shareSummaryNoGrace', vars);
+    return line + ' ' + shareUrl;
+  }
+
   el('shareBtn').onclick = async () => {
     const base = (location.protocol === 'https:' || location.protocol === 'http:')
       ? location.origin + location.pathname
       : 'https://peterkuo.github.io/mortgage-lab/';
     const shareUrl = base + buildShareHash();
+    const sharePayload = buildShareText(shareUrl);
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
+        await navigator.clipboard.writeText(sharePayload);
         showToast(t('copied'));
         return;
       }
     } catch {}
     if (navigator.share) {
       try {
-        await navigator.share({ title: t('appTitle'), url: shareUrl });
+        await navigator.share({ title: t('appTitle'), text: sharePayload, url: shareUrl });
         return;
       } catch {}
     }
     try {
       const ta = document.createElement('textarea');
-      ta.value = shareUrl;
+      ta.value = sharePayload;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.append(ta);

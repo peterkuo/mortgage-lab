@@ -36,7 +36,7 @@
         <div class="brand-line">
           <h1 id="appTitle" data-text="appTitle">Mortgage Lab</h1>
           <span class="meta-line" dir="ltr">
-            <small id="version" class="version-tag">v001</small>
+            <small id="version" class="version-tag">v003</small>
             <small class="author-tag">by TaiOne</small>
           </span>
         </div>
@@ -48,6 +48,11 @@
         <button id="help" type="button" class="btn-icon" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <button id="mobileStrip" type="button" class="mobile-strip" aria-live="polite">
+      <span id="mobileStripPay" class="mobile-strip-pay" dir="ltr">—</span>
+      <span id="mobileStripWinner" class="mobile-strip-win" dir="ltr">—</span>
+    </button>
 
     <main class="workspace">
       <!-- Left: Control Panel -->
@@ -64,10 +69,6 @@
 
         <div class="section-head">
           <h2 data-text="sectionLoan">Loan Terms</h2>
-          <div class="segmented segmented-xs" role="group" aria-label="Input unit">
-            <button type="button" id="unitWan" class="seg-btn active" data-text="unitWan">10k (萬)</button>
-            <button type="button" id="unitFull" class="seg-btn" data-text="unitFull">Exact $</button>
-          </div>
         </div>
 
         <div class="field">
@@ -75,7 +76,10 @@
             <label for="principalInput" data-text="principalLabel">Loan amount</label>
             <span id="principalHint" class="field-hint" dir="ltr">NT$10,000,000</span>
           </div>
-          <input id="principalInput" type="number" inputmode="decimal" min="10" max="20000" step="50" value="1000">
+          <div class="input-unit-wrap">
+            <input id="principalInput" type="number" inputmode="decimal" min="10" max="20000" step="50" value="1000">
+            <span id="principalUnit" class="input-unit" aria-hidden="true">10k</span>
+          </div>
           <input id="principalRange" type="range" min="1000000" max="40000000" step="500000" value="10000000" aria-label="Loan amount slider">
         </div>
 
@@ -129,42 +133,54 @@
             <label for="extraMonthlyInput" data-text="extraMonthlyLabel">Monthly extra budget</label>
             <span id="extraMonthlyHint" class="field-hint" dir="ltr">NT$10,000</span>
           </div>
-          <input id="extraMonthlyInput" type="number" inputmode="numeric" min="0" max="5000000" step="1000" value="10000">
+          <div class="input-unit-wrap">
+            <input id="extraMonthlyInput" type="number" inputmode="numeric" min="0" max="5000000" step="1000" value="10000">
+            <span id="extraMonthlyUnit" class="input-unit" aria-hidden="true">$/mo</span>
+          </div>
           <input id="extraMonthlyRange" type="range" min="0" max="80000" step="1000" value="10000" aria-label="Monthly extra budget slider">
         </div>
 
-        <div class="field-pair field-pair-end">
-          <div class="field">
-            <div class="field-row">
-              <label for="lumpSumInput" data-text="lumpSumLabel">One-time lump sum</label>
-              <span id="lumpSumHint" class="field-hint" dir="ltr">NT$300,000</span>
-            </div>
-            <input id="lumpSumInput" type="number" inputmode="decimal" min="0" max="20000" step="10" value="30">
-          </div>
-          <div class="field">
-            <label for="lumpYearInput" data-text="lumpYearLabel">Lump sum at year</label>
-            <input id="lumpYearInput" type="number" inputmode="numeric" min="1" max="50" step="1" value="3">
-          </div>
-        </div>
-
-        <label class="checkbox-row">
-          <input id="afterGraceCheck" type="checkbox">
-          <span data-text="afterGraceLabel">Start monthly extra after grace period</span>
-        </label>
-
         <div class="field">
-          <div class="field-row">
-            <label for="etfReturnInput" data-text="etfReturnLabel">ETF annual return (%)</label>
-            <div class="mini-pills">
-              <button type="button" class="pill" data-etf="5">5%</button>
-              <button type="button" class="pill active" data-etf="7">7%</button>
-              <button type="button" class="pill" data-etf="9">9%</button>
-            </div>
-          </div>
+          <label for="etfReturnInput" data-text="etfReturnLabel">ETF annual return (%)</label>
           <input id="etfReturnInput" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="7.0">
           <input id="etfReturnRange" type="range" min="0" max="12" step="0.1" value="7.0" aria-label="ETF annual return slider">
           <p class="tiny-note" data-text="etfHint">Assumed net annual return (after fees/tax). Educational simulation only.</p>
         </div>
+
+        <details id="advDetails" class="adv-details">
+          <summary data-text="advTitle">Advanced repayment &amp; unit</summary>
+          <div class="adv-body">
+            <div class="field-pair field-pair-end">
+              <div class="field">
+                <div class="field-row">
+                  <label for="lumpSumInput" data-text="lumpSumLabel">One-time lump sum</label>
+                  <span id="lumpSumHint" class="field-hint" dir="ltr">NT$300,000</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input id="lumpSumInput" type="number" inputmode="decimal" min="0" max="20000" step="10" value="30">
+                  <span id="lumpSumUnit" class="input-unit" aria-hidden="true">10k</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="lumpYearInput" data-text="lumpYearLabel">Lump sum at year</label>
+                <input id="lumpYearInput" type="number" inputmode="numeric" min="1" max="50" step="1" value="3">
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input id="afterGraceCheck" type="checkbox">
+              <span data-text="afterGraceLabel">Start monthly extra after grace period</span>
+            </label>
+
+            <div class="field">
+              <span class="field-label" data-text="unitLabel">Input unit</span>
+              <div class="segmented segmented-xs" role="group" aria-label="Input unit">
+                <button type="button" id="unitWan" class="seg-btn active" data-text="unitWan">10k (萬)</button>
+                <button type="button" id="unitFull" class="seg-btn" data-text="unitFull">Exact $</button>
+              </div>
+            </div>
+          </div>
+        </details>
 
         <button id="resetBtn" type="button" class="btn-ghost" data-text="clear">Reset defaults</button>
       </aside>
@@ -267,7 +283,7 @@
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">

@@ -1,7 +1,7 @@
 # mortgage-lab 接手紀錄
 
 ## 目標與使用情境
-- 零廣告、無房仲留資彈窗的專業房貸精算工具（`v001 · Beta` 試作首發）。
+- 零廣告、無房仲留資彈窗的專業房貸精算工具（目前版本：`v003`）。
 - 支援本息平均攤還／本金平均攤還、寬限期（0–5 年）前後月付暴增衝擊與升息壓力測試、提前還款（縮短年期）vs 投入 ETF 同預算公平淨資產對決圖、逐年／逐月明細表匯出 CSV（UTF-8 BOM）。
 - 裝置分類：一般全裝置工具（桌面雙欄工作台、手機 390×844 單欄垂直流，表格內捲動零水平溢位）。
 - 分享按鈕歸類（R053）：帶參數設定／對決結果型 → 置於頁首主畫面。
@@ -15,7 +15,7 @@
 - `calc.js`：純財務運算核心（無 DOM／網路依賴），支援零套利公平對決、升息壓力測試與 CSV BOM 產出。
 - `app.js`：UI 狀態、深連結 `#` 參數解析、原生向量 SVG 雙曲線／餘額／本息堆疊圖、`localStorage`（`mortgage-lab.state` 含 `schemaVersion: 1`、`mortgage-lab.language`，均包 `try/catch`）。
 - `locales.js`：中英完整字串；`tools/directory-names.json`：18 語系公開清單顯示名稱。
-- `version.js`：`const RELEASE = 'v001';`；頁首顯示 `v001 · Beta` ＋純文字不可點擊 `by TaiOne`（R042）。
+- `version.js`：`const RELEASE = 'v003';`；頁首顯示 `v003` ＋純文字不可點擊 `by TaiOne`（R042）。
 - `sw.js`：瀏覽器自動查版與主畫面獨立手動更新快取隔離（含 `calc.js`）。
 - `tools/history.mjs`：首版 `history/index.json` 為 `[]`；已調整放行 R042 `footer` 被動目錄連結 `https://peterkuo.github.io/webApps/`。
 
@@ -39,9 +39,12 @@ node tools/publish.mjs
 ```
 
 ## 已測項目與結果、待實機項目
-- `node tools/prepare-preview.mjs`：`Preview v001`（`offline.html` 同步重建完成）。
-- `node --test tools/verify.mjs`：12/12 PASS（無重複 `id`、中英雙語與回退、離線單檔完整 MIT 與僅放行 R042 目錄連結、`calc.js` 零套利平價／0% 利率／寬限期暴增／本金均攤／CSV BOM、`sw.js` 與 `preview.mjs` 放行清單、18 語系 `directory-names.json`、GoatCounter 隱私隔離、歷史版本封存安全檢查）。
-- 無頭 Edge（CDP）端到端驗收：桌面 `1280×800` 與手機 `390×844` 均 0 `console.error` / 0 `pageerror` / 0 HTTP ≥ 400 / 0 水平溢位；實測語言選單寬度（桌機 `118px` / 手機 `243px`）、觸控目標 `>= 44px`、情境預設、本金均攤、三圖表分頁切換、逐年/逐月明細、CSV 匯出、`?` 說明頁與 R042 連結、`#` 深連結不覆寫已存偏好、使用者直接修改可跨重整保存、`offline.html` 以 `file://` 開啟零錯誤。
+- **`v003`（2026-12-26，依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕）**：
+  - 主控欄 80/20 減法：將單筆提前還款、投入年份、寬限期後加碼、金額單位切換收進 `<details id="advDetails">` 折疊抽屜，移除重複 `[data-etf]` 膠囊；在金額輸入框右側內嵌 `萬`／`元`／`元/月` 單位提示防呆。
+  - 桌機與手機動線修復：`.controls-panel` 加上 `max-height: calc(100dvh - 28px); overflow-y: auto;` 解除筆電截斷；`<= 920px` 新增吸頂單行即時戰報條 `#mobileStrip`（點擊可跳至結果區）；補齊 `.pill` / `.seg-btn` / `.checkbox-row` 觸控熱區 `>= 44px`；`.pill.active` 降為淺綠底色，全頁僅 `#exportCsvBtn` 獨享單一實心強調色；壓縮 `.shock-panel` 讓圖表進首屏。
+  - 防誤觸、效能與傳播透明度：`#toast` 升級 `popover="manual"`（R098）並為 `#resetBtn` 提供 5 秒「復原（Undo）」按鈕（R099）；`#mainChart` 的 `pointermove` 改為局部更新準線與圓點屬性，不再重建 SVG；`PRESETS.firstHome40` 改為 `afterGrace: true`；`#shareBtn` 升級為「一句話戰報摘要＋深連結」；明細表與 CSV 補齊 `prepayEtf`（還款轉投 ETF）欄位並註明淨資產不含房屋估值；修正頁首版號移除殘留 Beta 標籤。
+  - 測試驗證：`node tools/prepare-preview.mjs`（`Preview v003` + `offline.html` 重建）、`node --test tools/verify.mjs`（12/12 PASS）、`stability-lint.mjs mortgage-lab`（0 error / 0 warn）、`stability-smoke.mjs mortgage-lab`（5/5 gates PASS）。
+- `v001` 首發驗證紀錄：無頭 Edge（CDP）端到端驗收（桌面 `1280×800` 與手機 `390×844`）零錯誤、零水平溢位。
 - 已知取捨：本機 `gh` OAuth 憑證未含 `workflow` 權限，已移除範本 `.github/workflows/verify.yml` 以完成推送，改由本機發布前執行 `node --test tools/verify.mjs` 與無頭 Edge 驗收。
 - 實機待測：iPhone/iPad Safari 加入主畫面、頂端安全區清晰度、Android Chrome 安裝與觸控滑動圖表體驗。
 

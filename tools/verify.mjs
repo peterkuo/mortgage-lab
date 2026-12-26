@@ -195,10 +195,17 @@ test('MortgageCalc: grace period shock, 0% rate, equal principal, and CSV BOM', 
   assert.ok(ep.monthly[0].basePayment > ep.monthly[ep.monthly.length - 1].basePayment);
   assert.equal(ep.monthly[ep.monthly.length - 1].baseBalance, 0);
 
-  const headers = ['Year', 'Base', 'Pri', 'Int', 'BaseBal', 'PrePay', 'PreInt', 'PreBal', 'ETF', 'NetPre', 'NetETF', 'Delta'];
+  const firstHome = calc.PRESETS.find(p => p.id === 'firstHome40');
+  assert.equal(firstHome?.afterGrace, true);
+
+  const headers = ['Year', 'Base', 'Pri', 'Int', 'BaseBal', 'PrePay', 'PreInt', 'PreBal', 'PreETF', 'ETF', 'NetPre', 'NetETF', 'Delta'];
   const csvYear = calc.buildCsv(twDefault, headers, 'yearly');
   assert.ok(csvYear.startsWith('\uFEFF'));
-  assert.equal(csvYear.trim().split('\r\n').length, 31); // header + 30 years
+  const csvLines = csvYear.trim().split('\r\n');
+  assert.equal(csvLines.length, 31); // header + 30 years
+  assert.equal(csvLines[0].split(',').length, 13);
+  assert.equal(csvLines[30].split(',').length, 13);
+  assert.ok(Number(csvLines[30].split(',')[8]) > 0); // prepayEtf column populated
   const csvMonth = calc.buildCsv(twDefault, headers, 'monthly');
   assert.equal(csvMonth.trim().split('\r\n').length, 361); // header + 360 months
 });
