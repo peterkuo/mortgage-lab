@@ -1,0 +1,3120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Mortgage Lab — zero-ad mortgage amortization, grace period payment shock, early repayment vs ETF net worth calculator with CSV export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mortgage Lab">
+  <meta property="og:description" content="Zero-ad mortgage amortization, grace-period shock, and early repayment vs ETF dual-curve showdown. Works 100% offline.">
+  <title>Mortgage Lab</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-2: #ece8dc;
+  --ink: #243028;
+  --ink-soft: #546058;
+  --accent: #2f5d49;
+  --accent-soft: #e3eee8;
+  --accent-etf: #2e5d88;
+  --accent-etf-soft: #e4eef7;
+  --accent-warn: #a44f34;
+  --accent-warn-soft: #f6e8e2;
+  --line: #dad6c9;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(16px, 3svh, 36px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 14px; }
+}
+@media (max-width: 720px) {
+  :root { --top-gap: clamp(28px, 5svh, 48px); }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(28px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  overflow-x: hidden;
+}
+
+.shell {
+  width: min(100%, 82rem);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.error-banner {
+  max-width: 82rem;
+  margin: 0 auto 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--accent-warn-soft);
+  color: var(--accent-warn);
+  border: 1px solid #d9b5a7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.error-banner[hidden] { display: none; }
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.brand { min-width: 0; flex: 1 1 240px; }
+.brand-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  user-select: text;
+  white-space: nowrap;
+}
+.version-tag { font-variant-numeric: tabular-nums; font-weight: 500; }
+.author-tag { opacity: 0.82; }
+.subtitle {
+  margin: 3px 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+button, select, #offline {
+  min-height: var(--tap-min);
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+button:active { filter: brightness(0.93); }
+
+#language {
+  min-width: max(7.4rem, 112px);
+  white-space: nowrap;
+  padding: 0 10px;
+  background: var(--surface);
+  border-color: var(--line);
+  font-size: 0.92rem;
+}
+.btn-secondary {
+  padding: 0 14px;
+  background: var(--surface);
+  border-color: var(--line);
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn-secondary:hover { background: var(--surface-2); }
+.btn-icon {
+  min-width: var(--tap-min);
+  padding: 0;
+  background: var(--surface);
+  border-color: var(--line);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.btn-icon:hover { background: var(--surface-2); }
+.btn-primary-sm {
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn-ghost {
+  width: 100%;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
+
+/* Main Workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(290px, 22.5rem) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-width: 0;
+}
+.controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 14px;
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.mobile-strip {
+  display: none;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 254, 249, 0.96);
+  box-shadow: 0 4px 14px rgba(36, 48, 40, 0.08);
+  font-size: 0.82rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  min-height: 44px;
+}
+.mobile-strip-pay { color: var(--ink); }
+.mobile-strip-win { color: var(--accent-etf); white-space: nowrap; }
+.mobile-strip-win.win-prepay { color: var(--accent); }
+
+.presets-block { display: flex; flex-direction: column; gap: 7px; }
+.block-label { font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); }
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.chip {
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  text-align: left;
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+  border-radius: 9px;
+}
+.chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section-head h2, .panel-head h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.divider {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2px 0;
+}
+
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.field label, .field-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.field-hint, .field-subhint {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.field-pair-end { align-items: end; }
+input[type="number"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.input-unit-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-unit-wrap input[type="number"] {
+  padding-inline-end: 3.4rem;
+}
+.input-unit {
+  position: absolute;
+  inset-inline-end: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  pointer-events: none;
+  user-select: none;
+}
+input[type="range"] {
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.adv-details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 0 11px;
+}
+.adv-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.adv-details summary::-webkit-details-marker { display: none; }
+.adv-details summary::after {
+  content: "+";
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.adv-details[open] summary::after { content: "−"; }
+.adv-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 2px 0 12px;
+  border-top: 1px solid var(--line);
+}
+
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  padding: 3px;
+  background: var(--surface-2);
+  border-radius: 10px;
+}
+.seg-btn {
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.segmented-xs .seg-btn { min-height: 44px; font-size: 0.78rem; padding: 4px 9px; }
+.segmented-sm .seg-btn { min-height: 44px; font-size: 0.82rem; padding: 4px 11px; }
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(36, 48, 40, 0.1);
+}
+
+.mini-pills, .grace-pills {
+  display: flex;
+  gap: 5px;
+}
+.grace-pills {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.pill {
+  min-height: 44px;
+  min-width: 0;
+  flex: 1;
+  padding: 2px 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--bg);
+  border-color: var(--line);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.83rem;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 44px;
+}
+.checkbox-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+.tiny-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+/* Results Column */
+.results-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.kpi-card-highlight.win-etf { border-color: #9cb8d4; background: #f8fbfe; }
+.kpi-card-highlight.win-prepay { border-color: #9dbcae; background: #f6faf8; }
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.kpi-value {
+  font-size: clamp(1.18rem, 2vw, 1.45rem);
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.val-sage { color: var(--accent); }
+.val-etf { color: var(--accent-etf); }
+.val-warn { color: var(--accent-warn); }
+.kpi-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.badge[hidden] { display: none; }
+.badge-warn { background: var(--accent-warn-soft); color: var(--accent-warn); }
+.badge-sage { background: var(--accent-soft); color: var(--accent); }
+.badge-etf { background: var(--accent-etf-soft); color: var(--accent-etf); }
+
+/* Shock Visualizer */
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+.wrap-head { flex-wrap: wrap; align-items: center; }
+.panel-sub {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+.shock-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+.leg-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.dot-int { background: var(--accent-warn); }
+.dot-pri { background: var(--accent); }
+.dot-etf { background: var(--accent-etf); }
+.dot-base { background: #8f9690; }
+
+.shock-panel { padding: 12px 15px; }
+.shock-panel .panel-head { margin-bottom: 8px; }
+.shock-body { display: flex; flex-direction: column; gap: 7px; }
+.shock-row { display: flex; flex-direction: column; gap: 3px; }
+.shock-row-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+.shock-row-meta strong { font-variant-numeric: tabular-nums; }
+.shock-track {
+  height: 16px;
+  background: var(--surface-2);
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+}
+.shock-seg {
+  height: 100%;
+  transition: width 220ms ease;
+}
+.shock-seg-int { background: var(--accent-warn); opacity: 0.86; }
+.shock-seg-pri { background: var(--accent); }
+.shock-jump-note {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--accent-warn);
+  font-variant-numeric: tabular-nums;
+}
+.stress-strip {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.stress-strip strong { color: var(--ink); font-weight: 650; }
+
+/* Chart Panel */
+.chart-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.chart-pill-note {
+  margin-inline-start: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.chart-tooltip-bar {
+  min-height: 28px;
+  padding: 4px 10px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.81rem;
+  color: var(--ink-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-tooltip-bar strong { color: var(--ink); }
+.chart-wrap {
+  width: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+#mainChart {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: pan-y;
+}
+.chart-axis-text { font-size: 11px; fill: #546058; font-variant-numeric: tabular-nums; }
+.chart-grid-line { stroke: #e3dfd2; stroke-width: 1; }
+.chart-zero-line { stroke: #9ca198; stroke-width: 1.2; stroke-dasharray: 4 3; }
+
+/* Table Panel */
+.table-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.table-scroll {
+  width: 100%;
+  max-height: 410px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: right;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+}
+thead th:first-child, tbody td:first-child { text-align: left; }
+tbody td {
+  padding: 7px 10px;
+  text-align: right;
+  border-bottom: 1px solid #ece8dc;
+}
+tbody tr:nth-child(even) { background: #faf8f2; }
+tbody tr.row-grace { background: #fbf1ed; }
+tbody tr.row-payoff td:first-child::after {
+  content: "";
+}
+.row-tag {
+  display: inline-block;
+  margin-inline-start: 5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--accent-warn-soft);
+  color: var(--accent-warn);
+}
+.row-tag-done {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.delta-pos { color: var(--accent-etf); font-weight: 600; }
+.delta-neg { color: var(--accent); font-weight: 600; }
+
+/* Toast (Top Layer via popover="manual") */
+.toast {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  z-index: 50;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 32rem);
+  pointer-events: auto;
+}
+.toast[hidden] { display: none; }
+.toast:popover-open { display: inline-flex; }
+.toast-undo {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 254, 249, 0.35);
+  background: rgba(255, 254, 249, 0.16);
+  color: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.toast-undo:hover { background: rgba(255, 254, 249, 0.28); }
+
+/* Help Dialog */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 32rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(36, 48, 40, 0.36); }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.2rem; }
+#close {
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--surface-2);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.help-section { margin-block: 14px; }
+.help-section h3 { margin: 12px 0 4px; font-size: 0.96rem; }
+.help-section p { margin: 4px 0 10px; font-size: 0.91rem; line-height: 1.55; }
+.disclaimer {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  margin-block: 6px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  font-weight: 600;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+#offline {
+  display: block;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#offline small { font-weight: 500; opacity: 0.85; margin-inline-start: 6px; }
+
+#versions { margin-block: 14px; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.82rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  color: inherit; background: var(--surface-2); text-decoration: none;
+  padding: 8px 12px; border-radius: 10px; min-width: 48px; min-height: 44px;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; }
+#allVersions { width: 100%; margin-top: 6px; }
+#versions [hidden] { display: none; }
+
+.dialog-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+}
+.dialog-footer p { margin: 0 0 10px; color: var(--ink-soft); }
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.footer-links a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+.footer-links a:hover { text-decoration: underline; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
+
+/* Responsive */
+@media (max-width: 1080px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 920px) {
+  .workspace { grid-template-columns: 1fr; }
+  .controls-panel { position: static; max-height: none; overflow-y: visible; }
+  .mobile-strip {
+    display: flex;
+    position: sticky;
+    top: max(6px, env(safe-area-inset-top, 0px));
+    z-index: 20;
+  }
+}
+@media (max-width: 560px) {
+  .top-actions { width: 100%; justify-content: space-between; }
+  #language { flex: 1; }
+  .preset-grid { grid-template-columns: 1fr 1fr; }
+  .panel { padding: 13px; }
+  .kpi-card { padding: 11px 12px; }
+  .kpi-value { font-size: 1.08rem; }
+  .chart-pill-note { margin-inline-start: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorBanner">Something went wrong while rendering.</span>
+    <button id="errorReset" type="button" data-text="errorReset">Reset &amp; reload</button>
+  </div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-line">
+          <h1 id="appTitle" data-text="appTitle">Mortgage Lab</h1>
+          <span class="meta-line" dir="ltr">
+            <small id="version" class="version-tag">v003</small>
+            <small class="author-tag">by TaiOne</small>
+          </span>
+        </div>
+        <p class="subtitle" data-text="appSubtitle">Amortization · Grace Period Shock · Prepay vs ETF</p>
+      </div>
+      <div class="top-actions">
+        <button id="shareBtn" type="button" class="btn-secondary" data-text="share">Share</button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="btn-icon" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <button id="mobileStrip" type="button" class="mobile-strip" aria-live="polite">
+      <span id="mobileStripPay" class="mobile-strip-pay" dir="ltr">—</span>
+      <span id="mobileStripWinner" class="mobile-strip-win" dir="ltr">—</span>
+    </button>
+
+    <main class="workspace">
+      <!-- Left: Control Panel -->
+      <aside class="panel controls-panel" aria-label="Loan parameters">
+        <div class="presets-block">
+          <div class="block-label" data-text="presetsLabel">Quick scenarios</div>
+          <div class="preset-grid" id="presetGrid">
+            <button type="button" class="chip active" data-preset="default" data-text="presetDefault">10M · 30y · 3y grace</button>
+            <button type="button" class="chip" data-preset="firstHome40" data-text="presetFirstHome40">10M · 40y · 5y grace</button>
+            <button type="button" class="chip" data-preset="upgrade15" data-text="presetUpgrade15">15M · 30y · 2y grace</button>
+            <button type="button" class="chip" data-preset="equalPrincipal" data-text="presetEqualPrincipal">10M · 20y · Equal principal</button>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2 data-text="sectionLoan">Loan Terms</h2>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="principalInput" data-text="principalLabel">Loan amount</label>
+            <span id="principalHint" class="field-hint" dir="ltr">NT$10,000,000</span>
+          </div>
+          <div class="input-unit-wrap">
+            <input id="principalInput" type="number" inputmode="decimal" min="10" max="20000" step="50" value="1000">
+            <span id="principalUnit" class="input-unit" aria-hidden="true">10k</span>
+          </div>
+          <input id="principalRange" type="range" min="1000000" max="40000000" step="500000" value="10000000" aria-label="Loan amount slider">
+        </div>
+
+        <div class="field-pair">
+          <div class="field">
+            <label for="rateInput" data-text="rateLabel">Annual rate (%)</label>
+            <input id="rateInput" type="number" inputmode="decimal" min="0" max="15" step="0.05" value="2.20">
+            <input id="rateRange" type="range" min="0" max="6" step="0.05" value="2.20" aria-label="Annual rate slider">
+          </div>
+          <div class="field">
+            <label for="yearsInput" data-text="yearsLabel">Loan term (years)</label>
+            <input id="yearsInput" type="number" inputmode="numeric" min="1" max="50" step="1" value="30">
+            <div class="mini-pills" aria-label="Quick term">
+              <button type="button" class="pill" data-years="20">20</button>
+              <button type="button" class="pill active" data-years="30">30</button>
+              <button type="button" class="pill" data-years="40">40</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label" data-text="methodLabel">Repayment method</span>
+          <div class="segmented" role="group" aria-label="Repayment method">
+            <button type="button" id="methodEqualPayment" class="seg-btn active" data-text="methodEqualPayment">Equal payment</button>
+            <button type="button" id="methodEqualPrincipal" class="seg-btn" data-text="methodEqualPrincipal">Equal principal</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <span class="field-label" data-text="graceLabel">Grace period (years)</span>
+            <output id="graceReadout" class="field-hint" dir="ltr">3</output>
+          </div>
+          <div class="grace-pills" id="gracePills" role="group" aria-label="Grace period">
+            <button type="button" class="pill" data-grace="0" data-text="graceNone">0</button>
+            <button type="button" class="pill" data-grace="1">1</button>
+            <button type="button" class="pill" data-grace="2">2</button>
+            <button type="button" class="pill active" data-grace="3">3</button>
+            <button type="button" class="pill" data-grace="5">5</button>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section-head">
+          <h2 data-text="sectionExtra">Extra Cash &amp; ETF Showdown</h2>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="extraMonthlyInput" data-text="extraMonthlyLabel">Monthly extra budget</label>
+            <span id="extraMonthlyHint" class="field-hint" dir="ltr">NT$10,000</span>
+          </div>
+          <div class="input-unit-wrap">
+            <input id="extraMonthlyInput" type="number" inputmode="numeric" min="0" max="5000000" step="1000" value="10000">
+            <span id="extraMonthlyUnit" class="input-unit" aria-hidden="true">$/mo</span>
+          </div>
+          <input id="extraMonthlyRange" type="range" min="0" max="80000" step="1000" value="10000" aria-label="Monthly extra budget slider">
+        </div>
+
+        <div class="field">
+          <label for="etfReturnInput" data-text="etfReturnLabel">ETF annual return (%)</label>
+          <input id="etfReturnInput" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="7.0">
+          <input id="etfReturnRange" type="range" min="0" max="12" step="0.1" value="7.0" aria-label="ETF annual return slider">
+          <p class="tiny-note" data-text="etfHint">Assumed net annual return (after fees/tax). Educational simulation only.</p>
+        </div>
+
+        <details id="advDetails" class="adv-details">
+          <summary data-text="advTitle">Advanced repayment &amp; unit</summary>
+          <div class="adv-body">
+            <div class="field-pair field-pair-end">
+              <div class="field">
+                <div class="field-row">
+                  <label for="lumpSumInput" data-text="lumpSumLabel">One-time lump sum</label>
+                  <span id="lumpSumHint" class="field-hint" dir="ltr">NT$300,000</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input id="lumpSumInput" type="number" inputmode="decimal" min="0" max="20000" step="10" value="30">
+                  <span id="lumpSumUnit" class="input-unit" aria-hidden="true">10k</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="lumpYearInput" data-text="lumpYearLabel">Lump sum at year</label>
+                <input id="lumpYearInput" type="number" inputmode="numeric" min="1" max="50" step="1" value="3">
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input id="afterGraceCheck" type="checkbox">
+              <span data-text="afterGraceLabel">Start monthly extra after grace period</span>
+            </label>
+
+            <div class="field">
+              <span class="field-label" data-text="unitLabel">Input unit</span>
+              <div class="segmented segmented-xs" role="group" aria-label="Input unit">
+                <button type="button" id="unitWan" class="seg-btn active" data-text="unitWan">10k (萬)</button>
+                <button type="button" id="unitFull" class="seg-btn" data-text="unitFull">Exact $</button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="clear">Reset defaults</button>
+      </aside>
+
+      <!-- Right: Results & Charts -->
+      <section class="results-col" aria-label="Calculation results">
+        <!-- 4 KPI Cards -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div id="kpiGraceTitle" class="kpi-label" data-text="kpiGraceLabel">Post-grace monthly</div>
+            <div id="kpiPostGrace" class="kpi-value" dir="ltr">—</div>
+            <div class="kpi-foot">
+              <span id="kpiGraceSub">—</span>
+              <span id="kpiGraceBadge" class="badge badge-warn" hidden></span>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label" data-text="kpiInterestSavedLabel">Interest saved</div>
+            <div id="kpiInterestSaved" class="kpi-value val-sage" dir="ltr">—</div>
+            <div class="kpi-foot">
+              <span id="kpiInterestBase">—</span>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label" data-text="kpiTermShortenedLabel">Term shortened</div>
+            <div id="kpiTermShortened" class="kpi-value val-sage" dir="ltr">—</div>
+            <div class="kpi-foot">
+              <span id="kpiPayoffSub">—</span>
+            </div>
+          </article>
+
+          <article class="kpi-card kpi-card-highlight" id="kpiWinnerCard">
+            <div class="kpi-label" data-text="kpiWinnerLabel">End net worth lead</div>
+            <div id="kpiWinnerLead" class="kpi-value" dir="ltr">—</div>
+            <div class="kpi-foot">
+              <span id="kpiWinnerTag" class="badge">—</span>
+              <span id="kpiBreakEven">—</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Grace Period Payment Shock Card -->
+        <article class="panel shock-panel">
+          <div class="panel-head">
+            <h2 data-text="shockTitle">Grace Period Payment Shock</h2>
+            <div class="shock-legend">
+              <span class="leg-item"><i class="dot dot-int"></i><span data-text="shockLegendInterest">Interest</span></span>
+              <span class="leg-item"><i class="dot dot-pri"></i><span data-text="shockLegendPrincipal">Principal</span></span>
+            </div>
+          </div>
+          <div id="shockBody" class="shock-body"></div>
+          <div id="shockStress" class="stress-strip"></div>
+        </article>
+
+        <!-- Dual Curve Chart Card -->
+        <article class="panel chart-panel">
+          <div class="panel-head wrap-head">
+            <div>
+              <h2 data-text="chartTitle">Prepay vs ETF Showdown</h2>
+              <p id="chartSubNote" class="panel-sub"></p>
+            </div>
+            <div class="segmented segmented-sm" role="tablist" aria-label="Chart view">
+              <button type="button" role="tab" id="tabNet" class="seg-btn active" aria-selected="true" data-tab="net" data-text="tabNet">Net worth</button>
+              <button type="button" role="tab" id="tabBal" class="seg-btn" aria-selected="false" data-tab="bal" data-text="tabBal">Balance &amp; ETF</button>
+              <button type="button" role="tab" id="tabBar" class="seg-btn" aria-selected="false" data-tab="bar" data-text="tabBar">Annual P&amp;I</button>
+            </div>
+          </div>
+
+          <div class="chart-legend-row" id="chartLegend"></div>
+          <div class="chart-tooltip-bar" id="chartReadout" aria-live="polite"></div>
+
+          <div class="chart-wrap" id="chartWrap">
+            <svg id="mainChart" viewBox="0 0 760 320" role="img" aria-label="Mortgage comparison chart"></svg>
+          </div>
+        </article>
+
+        <!-- Schedule Table Card -->
+        <article class="panel table-panel">
+          <div class="panel-head wrap-head">
+            <h2 data-text="scheduleTitle">Amortization Schedule</h2>
+            <div class="table-actions">
+              <div class="segmented segmented-xs" role="group" aria-label="Schedule period">
+                <button type="button" id="schedYearly" class="seg-btn active" data-text="scheduleYearly">Yearly</button>
+                <button type="button" id="schedMonthly" class="seg-btn" data-text="scheduleMonthly">Monthly</button>
+              </div>
+              <button type="button" id="exportCsvBtn" class="btn-primary-sm" data-text="exportCsv">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table id="scheduleTable">
+              <thead id="scheduleHead"></thead>
+              <tbody id="scheduleBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-section">
+      <h3 data-text="helpIntroTitle">How it works</h3>
+      <p data-rich="helpIntro1"></p>
+      <p data-rich="helpIntro2"></p>
+      <p data-rich="helpIntro3"></p>
+    </div>
+
+    <div class="help-section">
+      <h3 data-text="helpShareTitle">Share &amp; shortcuts</h3>
+      <p data-rich="helpShare1"></p>
+      <p data-rich="helpShare2"></p>
+      <p class="disclaimer" data-text="helpDisclaimer"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer class="dialog-footer">
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mortgage-lab&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+        <a id="moreAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View more apps by TaiOne ↗</a>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v003';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Mortgage Lab",
+    "appSubtitle": "Amortization · Grace Period Shock · Prepay vs ETF",
+    "betaBadge": "Beta",
+    "share": "Share",
+    "copied": "Summary & link copied",
+    "copyFail": "Copy failed — select URL",
+    "resetDone": "Defaults restored",
+    "undo": "Undo",
+    "undoDone": "Restored previous settings",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "clear": "Reset defaults",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "moreApps": "View more apps by TaiOne ↗",
+    "moreAppsAria": "View more apps by TaiOne (opens in a new tab)",
+    "presetsLabel": "Quick scenarios",
+    "presetDefault": "10M · 30y · 3y grace",
+    "presetFirstHome40": "10M · 40y · 5y grace",
+    "presetUpgrade15": "15M · 30y · 2y grace",
+    "presetEqualPrincipal": "10M · 20y · Equal principal",
+    "sectionLoan": "Loan Terms",
+    "sectionExtra": "Extra Cash & ETF Showdown",
+    "advTitle": "Advanced repayment & unit",
+    "unitLabel": "Input unit",
+    "unitWan": "10k (萬)",
+    "unitFull": "Exact $",
+    "unitSuffixWan": "10k",
+    "unitSuffixFull": "$",
+    "unitSuffixMonthly": "$/mo",
+    "principalLabel": "Loan amount",
+    "rateLabel": "Annual rate (%)",
+    "yearsLabel": "Loan term (years)",
+    "methodLabel": "Repayment method",
+    "methodEqualPayment": "Equal payment",
+    "methodEqualPrincipal": "Equal principal",
+    "graceLabel": "Grace period (years)",
+    "graceNone": "0",
+    "extraMonthlyLabel": "Monthly extra budget",
+    "lumpSumLabel": "One-time lump sum",
+    "lumpYearLabel": "Lump sum at year",
+    "afterGraceLabel": "Start monthly extra after grace period",
+    "etfReturnLabel": "ETF annual return (%)",
+    "etfHint": "Assumed net annual return (after fees/tax). Educational simulation only.",
+    "kpiGraceLabel": "Post-grace monthly",
+    "kpiNoGraceLabel": "First monthly payment",
+    "kpiGraceFrom": "Grace: {amt}/mo",
+    "kpiGraceJump": "+{pct}% jump",
+    "kpiEqualPrincipalNote": "Decreases to {amt}/mo",
+    "kpiEqualPaymentNote": "Fixed over {years} yrs",
+    "kpiInterestSavedLabel": "Interest saved",
+    "kpiInterestBase": "Base interest: {amt}",
+    "kpiTermShortenedLabel": "Term shortened",
+    "kpiPayoffAt": "Paid off in {dur}",
+    "kpiNoShorten": "No extra repayment",
+    "kpiWinnerLabel": "End net worth lead",
+    "kpiWinnerEtf": "ETF wins",
+    "kpiWinnerPrepay": "Prepay wins",
+    "kpiWinnerTie": "Dead heat",
+    "kpiBreakEven": "Break-even ETF: {rate}%/yr",
+    "shockTitle": "Grace Period Payment Shock",
+    "shockNoGrace": "No grace period set — Principal & interest start on month 1.",
+    "shockDuring": "During grace (Yr 1–{g}): Interest only",
+    "shockAfter": "After grace (Yr {start}+): Peak monthly",
+    "shockLegendInterest": "Interest",
+    "shockLegendPrincipal": "Principal",
+    "shockJumpLine": "Monthly jump after grace: +{amt} (+{pct}%)",
+    "shockStressTitle": "Rate-hike stress test (peak monthly):",
+    "shockStressItem": "+{bump}% ({rate}%): {amt}/mo ({delta})",
+    "chartTitle": "Prepay vs ETF Showdown",
+    "tabNet": "Net worth",
+    "tabBal": "Balance & ETF",
+    "tabBar": "Annual P&I",
+    "legendPrepay": "Prepay loan",
+    "legendEtf": "Invest in ETF",
+    "legendBaseBal": "Baseline balance",
+    "legendPrepayBal": "Prepay balance",
+    "legendEtfVal": "ETF portfolio",
+    "legendPrincipal": "Principal",
+    "legendInterest": "Interest",
+    "chartTipHint": "Hover or tap chart to inspect each year",
+    "chartCrossover": "Crossover around Yr {y}",
+    "chartGraceZone": "Grace",
+    "chartYearPrefix": "Yr ",
+    "chartNetNote": "Net worth = ETF value − remaining loan (excludes home equity). After early payoff, freed-up payments compound in the same ETF.",
+    "chartBalNote": "Compares remaining mortgage debt against the ETF portfolio under identical monthly cash outflow.",
+    "chartBarNote": "Annual baseline payments broken down into principal and interest. Shaded area marks interest-only grace years.",
+    "scheduleTitle": "Amortization Schedule",
+    "scheduleYearly": "Yearly",
+    "scheduleMonthly": "Monthly",
+    "exportCsv": "Export CSV",
+    "csvExported": "CSV exported",
+    "colYear": "Year",
+    "colMonth": "Month",
+    "colBasePay": "Base pay",
+    "colBasePayYear": "Annual pay",
+    "colBasePayMonth": "Monthly pay",
+    "colPrincipal": "Principal",
+    "colInterest": "Interest",
+    "colBaseBal": "Base bal.",
+    "colPrepayPay": "Prepay total",
+    "colPrepayInt": "Prepay int.",
+    "colPrepayBal": "Prepay bal.",
+    "colPrepayEtf": "Prepay ETF",
+    "colEtfVal": "ETF value",
+    "colPrepayNet": "Net (Prepay)",
+    "colEtfNet": "Net (ETF)",
+    "colDelta": "ETF − Prepay",
+    "graceTag": "Grace",
+    "paidOffTag": "Paid off",
+    "helpIntroTitle": "How it works",
+    "helpIntro1": "Set your **loan amount, rate, term, and grace period** to see the exact monthly payment jump when interest-only grace years end.",
+    "helpIntro2": "Add a **monthly extra budget** or **one-time lump sum**. The Prepay strategy uses **term-reduction** (shortening years to maximize interest saved), and once paid off early, the freed-up mortgage payment automatically compounds into the same ETF so both strategies use the **exact same total cash outflow**.",
+    "helpIntro3": "Equal-value check: mortgage rates compound monthly, so an ETF return matching the effective annual rate **(1 + r/12)¹² − 1** produces an identical final net worth.",
+    "helpShareTitle": "Share & shortcuts",
+    "helpShare1": "Click **Share** in the top bar to copy a link containing all your current inputs (stored in the `#` fragment, never sent to a server).",
+    "helpShare2": "Press **?** to toggle Help, **Esc** to close it, and **Ctrl+S / ⌘S** to download a standalone offline HTML snapshot.",
+    "helpDisclaimer": "All calculations run locally in your browser with zero ads or tracking of inputs. Projections are illustrative models — ETF returns fluctuate and may include taxes and fees. Not financial advice.",
+    "yrShort": "y",
+    "moShort": "mo",
+    "errorBanner": "Something went wrong while rendering. Your browser may have stale or invalid saved settings.",
+    "errorReset": "Reset & reload",
+    "csvFilename": "mortgage-lab-schedule.csv",
+    "mobilePayGrace": "Post-grace {amt} (+{pct}%)",
+    "mobilePayNormal": "Monthly {amt}",
+    "mobileLeadEtf": "ETF +{amt}",
+    "mobileLeadPrepay": "Prepay +{amt}",
+    "mobileLeadTie": "Dead heat",
+    "shareSummaryGrace": "[{title}] {principal} · {rate}% · {years}y ({grace}y grace) | Post-grace {pay}/mo (+{pct}%) | {verdict}",
+    "shareSummaryNoGrace": "[{title}] {principal} · {rate}% · {years}y | Monthly {pay}/mo | {verdict}"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "房貸精算室",
+    "appSubtitle": "本息／本金攤還・寬限期衝擊・提前還款 vs ETF",
+    "betaBadge": "Beta",
+    "share": "分享",
+    "copied": "已複製戰報與連結",
+    "copyFail": "複製失敗，請手動選取網址",
+    "resetDone": "已重設為預設值",
+    "undo": "復原",
+    "undoDone": "已復原先前設定",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "clear": "重設預設值",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開新分頁）",
+    "presetsLabel": "常見情境一鍵帶入",
+    "presetDefault": "1,000萬・30年・寬限3年",
+    "presetFirstHome40": "1,000萬・40年・寬限5年",
+    "presetUpgrade15": "1,500萬・30年・寬限2年",
+    "presetEqualPrincipal": "1,000萬・20年・本金均攤",
+    "sectionLoan": "房貸條件",
+    "sectionExtra": "多餘資金與 ETF 對決",
+    "advTitle": "進階還款與單位設定",
+    "unitLabel": "金額單位",
+    "unitWan": "萬元",
+    "unitFull": "元",
+    "unitSuffixWan": "萬",
+    "unitSuffixFull": "元",
+    "unitSuffixMonthly": "元/月",
+    "principalLabel": "貸款總額",
+    "rateLabel": "年利率 (%)",
+    "yearsLabel": "貸款年限（年）",
+    "methodLabel": "攤還方式",
+    "methodEqualPayment": "本息平均攤還",
+    "methodEqualPrincipal": "本金平均攤還",
+    "graceLabel": "寬限期（年）",
+    "graceNone": "無",
+    "extraMonthlyLabel": "每月多還／投入金額",
+    "lumpSumLabel": "單筆提前還／投入",
+    "lumpYearLabel": "單筆投入年份（第幾年）",
+    "afterGraceLabel": "寬限期滿後才開始每月多還／投入",
+    "etfReturnLabel": "ETF 預期年化報酬率 (%)",
+    "etfHint": "請填扣除內扣費用與稅負後的假設報酬率，僅供試算參考。",
+    "kpiGraceLabel": "寬限期後月付金",
+    "kpiNoGraceLabel": "首月應繳月付金",
+    "kpiGraceFrom": "寬限期月付：{amt}",
+    "kpiGraceJump": "暴增 +{pct}%",
+    "kpiEqualPrincipalNote": "末期遞減至 {amt}",
+    "kpiEqualPaymentNote": "分 {years} 年定額攤還",
+    "kpiInterestSavedLabel": "提前還款省下利息",
+    "kpiInterestBase": "原方案總利息：{amt}",
+    "kpiTermShortenedLabel": "縮短還款年限",
+    "kpiPayoffAt": "第 {dur} 清償完畢",
+    "kpiNoShorten": "未設定提前還款",
+    "kpiWinnerLabel": "期末淨資產勝出",
+    "kpiWinnerEtf": "ETF 勝出",
+    "kpiWinnerPrepay": "提前還款勝出",
+    "kpiWinnerTie": "兩者打平",
+    "kpiBreakEven": "打平報酬率：{rate}%/年",
+    "shockTitle": "寬限期前後月付暴增衝擊",
+    "shockNoGrace": "目前無寬限期，第 1 個月即開始償還本金與利息。",
+    "shockDuring": "寬限期（第 1–{g} 年）：只繳息",
+    "shockAfter": "寬限期滿（第 {start} 年起）：高峰月付",
+    "shockLegendInterest": "利息",
+    "shockLegendPrincipal": "本金",
+    "shockJumpLine": "期滿月付瞬間跳升：+{amt}（+{pct}%）",
+    "shockStressTitle": "升息壓力測試（寬限期後高峰月付）：",
+    "shockStressItem": "升息 +{bump}%（{rate}%）：{amt}/月（{delta}）",
+    "chartTitle": "提前還款 vs 定投 ETF 雙曲線對決",
+    "tabNet": "淨資產曲線",
+    "tabBal": "餘額與 ETF",
+    "tabBar": "逐年本息結構",
+    "legendPrepay": "提前還款方案",
+    "legendEtf": "投入 ETF 方案",
+    "legendBaseBal": "原方案餘額",
+    "legendPrepayBal": "提前還款餘額",
+    "legendEtfVal": "ETF 市值",
+    "legendPrincipal": "本金",
+    "legendInterest": "利息",
+    "chartTipHint": "滑鼠懸停或點擊圖表，檢視各年度數字",
+    "chartCrossover": "約第 {y} 年出現黃金交叉",
+    "chartGraceZone": "寬限期",
+    "chartYearPrefix": "第 ",
+    "chartNetNote": "淨資產＝ETF 市值 − 剩餘房貸（不含房屋本身估值）。提前還清後，省下的月付金會自動轉投同一檔 ETF 複利滾存。",
+    "chartBalNote": "以相同總支出比較剩餘房貸負債與 ETF 投資組合市值的消長。",
+    "chartBarNote": "原方案每年攤還的本金與利息比例，淺色底帶標示只繳利息的寬限期。",
+    "scheduleTitle": "攤還明細表",
+    "scheduleYearly": "逐年明細",
+    "scheduleMonthly": "逐月明細",
+    "exportCsv": "匯出 CSV",
+    "csvExported": "已匯出 CSV（支援 Excel）",
+    "colYear": "年",
+    "colMonth": "期數",
+    "colBasePay": "原月/年付",
+    "colBasePayYear": "原年付",
+    "colBasePayMonth": "原月付",
+    "colPrincipal": "本金",
+    "colInterest": "利息",
+    "colBaseBal": "原剩餘本金",
+    "colPrepayPay": "還款方案支出",
+    "colPrepayInt": "還款方案利息",
+    "colPrepayBal": "還款剩餘本金",
+    "colPrepayEtf": "還款轉投 ETF",
+    "colEtfVal": "ETF 市值",
+    "colPrepayNet": "還款淨資產",
+    "colEtfNet": "ETF 淨資產",
+    "colDelta": "ETF − 還款",
+    "graceTag": "寬限",
+    "paidOffTag": "已清償",
+    "helpIntroTitle": "計算邏輯與公平比較",
+    "helpIntro1": "輸入**貸款總額、年利率、年限與寬限期**，立刻算出本息／本金平均攤還的月付金，以及寬限期滿後的跳升幅度與升息壓力。",
+    "helpIntro2": "提前還款採**縮短年期**模式（最大程度省息）。為確保公平比較，提前還清後原本每月省下的房貸支出與多餘資金，會**全數轉投同一檔 ETF 複利滾存**，讓兩種策略每月的總現金流出完全一致。",
+    "helpIntro3": "零套利驗算：房貸按月複利計息，因此當 ETF 報酬率等於房貸有效年利率 **(1 + r/12)¹² − 1** 時，期末淨資產將完全相等。",
+    "helpShareTitle": "分享與快捷鍵",
+    "helpShare1": "點頁首「**分享**」可複製內含目前所有條件的試算連結（參數放在 `#` 片段中，不會傳送到任何伺服器）。",
+    "helpShare2": "按 **?** 可開啟說明、**Esc** 關閉，**Ctrl+S / ⌘S** 可下載固定版本的離線單檔 HTML。",
+    "helpDisclaimer": "零廣告、免註冊、無留資彈窗，所有運算皆在你的裝置本機完成。ETF 報酬率為假設值，未計入波動、手續費與稅負，僅供理財試算教育用途，不構成投資建議。",
+    "yrShort": "年",
+    "moShort": "個月",
+    "errorBanner": "畫面計算時發生異常，可能是本機暫存設定已過期或毀損。",
+    "errorReset": "重設並重新載入",
+    "csvFilename": "mortgage-lab-schedule.csv",
+    "mobilePayGrace": "寬限後 {amt} (+{pct}%)",
+    "mobilePayNormal": "首月 {amt}",
+    "mobileLeadEtf": "ETF 勝 +{amt}",
+    "mobileLeadPrepay": "還款勝 +{amt}",
+    "mobileLeadTie": "兩者打平",
+    "shareSummaryGrace": "【{title}】{principal}・{rate}%・{years}年（寬限{grace}年）｜寬限後月付 {pay}（+{pct}%）｜{verdict}",
+    "shareSummaryNoGrace": "【{title}】{principal}・{rate}%・{years}年｜首月月付 {pay}｜{verdict}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hans') && !parts.includes('hant')) return 'en';
+    if (parts.includes('hant') || parts.some(part => ['tw', 'hk', 'mo'].includes(part))) return 'zh-TW';
+    return 'en';
+  }
+  if (base === 'en') return 'en';
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+;(() => { const _fb = {"en":"Report issue / suggestion / wish","zh-TW":"回報問題／建議／敲碗"}; for (const [k, v] of Object.entries(messages)) { if (v && typeof v === 'object' && !v.feedback) v.feedback = _fb[k] || _fb.en || 'Report issue / suggestion / wish'; } })();
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+(() => {
+  const DEFAULTS = Object.freeze({
+    principal: 10000000,
+    rate: 2.2,
+    years: 30,
+    method: 'equal_payment',
+    graceYears: 3,
+    extraMonthly: 10000,
+    lumpSum: 300000,
+    lumpYear: 3,
+    afterGrace: false,
+    etfReturn: 7.0,
+    unit: 'wan'
+  });
+
+  const PRESETS = Object.freeze([
+    {
+      id: 'default',
+      principal: 10000000,
+      rate: 2.2,
+      years: 30,
+      method: 'equal_payment',
+      graceYears: 3,
+      extraMonthly: 10000,
+      lumpSum: 300000,
+      lumpYear: 3,
+      afterGrace: false,
+      etfReturn: 7.0
+    },
+    {
+      id: 'firstHome40',
+      principal: 10000000,
+      rate: 2.15,
+      years: 40,
+      method: 'equal_payment',
+      graceYears: 5,
+      extraMonthly: 10000,
+      lumpSum: 0,
+      lumpYear: 5,
+      afterGrace: true,
+      etfReturn: 7.0
+    },
+    {
+      id: 'upgrade15',
+      principal: 15000000,
+      rate: 2.4,
+      years: 30,
+      method: 'equal_payment',
+      graceYears: 2,
+      extraMonthly: 15000,
+      lumpSum: 500000,
+      lumpYear: 3,
+      afterGrace: false,
+      etfReturn: 7.0
+    },
+    {
+      id: 'equalPrincipal',
+      principal: 10000000,
+      rate: 2.2,
+      years: 20,
+      method: 'equal_principal',
+      graceYears: 0,
+      extraMonthly: 10000,
+      lumpSum: 0,
+      lumpYear: 3,
+      afterGrace: false,
+      etfReturn: 6.5
+    }
+  ]);
+
+  function clamp(value, min, max, fallback) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function normalizeParams(input = {}) {
+    const years = Math.round(clamp(input.years, 1, 50, DEFAULTS.years));
+    const principal = Math.round(clamp(input.principal, 100000, 200000000, DEFAULTS.principal));
+    const rate = Math.round(clamp(input.rate, 0, 15, DEFAULTS.rate) * 1000) / 1000;
+    const method = input.method === 'equal_principal' ? 'equal_principal' : 'equal_payment';
+    const maxGrace = Math.min(5, Math.max(0, years - 1));
+    const graceYears = Math.round(clamp(input.graceYears, 0, maxGrace, Math.min(DEFAULTS.graceYears, maxGrace)));
+    const extraMonthly = Math.round(clamp(input.extraMonthly, 0, 5000000, DEFAULTS.extraMonthly));
+    const lumpSum = Math.round(clamp(input.lumpSum, 0, principal, DEFAULTS.lumpSum));
+    const lumpYear = Math.round(clamp(input.lumpYear, 1, years, Math.min(DEFAULTS.lumpYear, years)));
+    const afterGrace = Boolean(input.afterGrace);
+    const etfReturn = Math.round(clamp(input.etfReturn, 0, 20, DEFAULTS.etfReturn) * 1000) / 1000;
+    const unit = input.unit === 'full' ? 'full' : 'wan';
+    return {
+      principal, rate, years, method, graceYears,
+      extraMonthly, lumpSum, lumpYear, afterGrace, etfReturn, unit
+    };
+  }
+
+  function monthlyAnnuity(principal, monthlyRate, months) {
+    if (months <= 0) return 0;
+    if (monthlyRate === 0) return principal / months;
+    const factor = Math.pow(1 + monthlyRate, months);
+    return principal * (monthlyRate * factor) / (factor - 1);
+  }
+
+  function paymentSummaryAtRate(params, rateOverride) {
+    const p = normalizeParams({ ...params, rate: rateOverride });
+    const r = p.rate / 100 / 12;
+    const N = p.years * 12;
+    const G = Math.min(p.graceYears * 12, N - 1);
+    const R = N - G;
+    const graceMonthly = G > 0 ? p.principal * r : 0;
+    let peakPostGraceMonthly;
+    if (p.method === 'equal_payment') {
+      peakPostGraceMonthly = monthlyAnnuity(p.principal, r, R);
+    } else {
+      peakPostGraceMonthly = (p.principal / R) + p.principal * r;
+    }
+    return {
+      rate: p.rate,
+      graceMonthly,
+      peakPostGraceMonthly,
+      firstMonthPayment: G > 0 ? graceMonthly : peakPostGraceMonthly
+    };
+  }
+
+  function simulate(rawInput = {}) {
+    const params = normalizeParams(rawInput);
+    const N = params.years * 12;
+    const G = Math.min(params.graceYears * 12, N - 1);
+    const R = N - G;
+    const rLoan = params.rate / 100 / 12;
+    const rEtf = Math.pow(1 + params.etfReturn / 100, 1 / 12) - 1;
+    const breakEvenEtfAnnual = (Math.pow(1 + rLoan, 12) - 1) * 100;
+
+    const basePostGracePayment = params.method === 'equal_payment'
+      ? monthlyAnnuity(params.principal, rLoan, R)
+      : 0;
+    const basePostGracePrincipal = params.method === 'equal_principal'
+      ? params.principal / R
+      : 0;
+
+    const lumpMonth = params.lumpSum > 0 ? Math.min(params.lumpYear * 12, N) : -1;
+
+    let baseBalance = params.principal;
+    let baseTotalInterest = 0;
+    let baseTotalPayment = 0;
+
+    let prepayBalance = params.principal;
+    let prepayTotalInterest = 0;
+    let prepayTotalLoanPaid = 0;
+    let prepayEtf = 0;
+    let prepayPayoffMonth = N;
+    let prepayPaidOff = false;
+
+    let investEtf = 0;
+    let totalExtraContributed = 0;
+
+    const monthly = [];
+    const yearly = [];
+
+    // Year 0 baseline point for clean curve origins
+    yearly.push({
+      year: 0,
+      isGrace: false,
+      basePayment: 0,
+      basePrincipal: 0,
+      baseInterest: 0,
+      baseBalance: params.principal,
+      prepayLoanPaid: 0,
+      prepayPrincipal: 0,
+      prepayInterest: 0,
+      prepayBalance: params.principal,
+      prepayEtf: 0,
+      prepayNetAsset: -params.principal,
+      investEtf: 0,
+      investNetAsset: -params.principal,
+      extraAdded: 0,
+      netDelta: 0
+    });
+
+    let yAcc = null;
+    let firstGracePayment = 0;
+    let firstPostGracePayment = 0;
+    let firstPostGraceInterest = 0;
+    let firstPostGracePrincipal = 0;
+    let crossoverYear = null;
+    let prevSign = 0;
+
+    for (let m = 1; m <= N; m++) {
+      const year = Math.ceil(m / 12);
+      const isGrace = m <= G;
+
+      // Baseline loan step
+      const baseInterest = baseBalance * rLoan;
+      let basePrincipal = 0;
+      if (!isGrace) {
+        if (m === N) {
+          basePrincipal = baseBalance;
+        } else if (params.method === 'equal_payment') {
+          basePrincipal = Math.min(baseBalance, Math.max(0, basePostGracePayment - baseInterest));
+        } else {
+          basePrincipal = Math.min(baseBalance, basePostGracePrincipal);
+        }
+      }
+      const basePayment = baseInterest + basePrincipal;
+      baseBalance = Math.max(0, baseBalance - basePrincipal);
+      if (baseBalance < 0.005) baseBalance = 0;
+      baseTotalInterest += baseInterest;
+      baseTotalPayment += basePayment;
+
+      if (m === 1 && isGrace) firstGracePayment = basePayment;
+      if (m === G + 1) {
+        firstPostGracePayment = basePayment;
+        firstPostGraceInterest = baseInterest;
+        firstPostGracePrincipal = basePrincipal;
+      }
+
+      // Common spare cash budget for apples-to-apples comparison
+      const monthlyExtra = (params.afterGrace && isGrace) ? 0 : params.extraMonthly;
+      const lumpExtra = m === lumpMonth ? params.lumpSum : 0;
+      const extra = monthlyExtra + lumpExtra;
+      totalExtraContributed += extra;
+      const commonBudget = basePayment + extra;
+
+      // Strategy A: Prepay mortgage (term-reduction), then invest freed-up cash into ETF
+      let prepayInterest = 0;
+      let prepayPrincipal = 0;
+      let prepayLoanPaid = 0;
+
+      if (prepayBalance > 0) {
+        prepayInterest = prepayBalance * rLoan;
+        let reqPrincipal = 0;
+        if (!isGrace) {
+          if (params.method === 'equal_payment') {
+            reqPrincipal = Math.max(0, basePostGracePayment - prepayInterest);
+          } else {
+            reqPrincipal = basePostGracePrincipal;
+          }
+        }
+        prepayPrincipal = Math.min(prepayBalance, reqPrincipal + extra);
+        prepayLoanPaid = prepayInterest + prepayPrincipal;
+        prepayBalance = Math.max(0, prepayBalance - prepayPrincipal);
+        if (prepayBalance < 0.005) {
+          prepayBalance = 0;
+          if (!prepayPaidOff) {
+            prepayPaidOff = true;
+            prepayPayoffMonth = m;
+          }
+        }
+        prepayTotalInterest += prepayInterest;
+        prepayTotalLoanPaid += prepayLoanPaid;
+      }
+
+      const prepayOverflow = Math.max(0, commonBudget - prepayLoanPaid);
+      prepayEtf = prepayEtf * (1 + rEtf) + prepayOverflow;
+      const prepayNetAsset = prepayEtf - prepayBalance;
+
+      // Strategy B: Keep baseline mortgage, invest exact same extra cash into ETF
+      investEtf = investEtf * (1 + rEtf) + extra;
+      const investNetAsset = investEtf - baseBalance;
+      const netDelta = investNetAsset - prepayNetAsset; // >0 means Invest wins, <0 means Prepay wins
+
+      monthly.push({
+        month: m,
+        year,
+        monthInYear: ((m - 1) % 12) + 1,
+        isGrace,
+        basePayment,
+        basePrincipal,
+        baseInterest,
+        baseBalance,
+        prepayLoanPaid,
+        prepayPrincipal,
+        prepayInterest,
+        prepayBalance,
+        prepayEtf,
+        prepayNetAsset,
+        investEtf,
+        investNetAsset,
+        extraAdded: extra,
+        netDelta
+      });
+
+      if (!yAcc) {
+        yAcc = {
+          year,
+          isGrace,
+          basePayment: 0,
+          basePrincipal: 0,
+          baseInterest: 0,
+          baseBalance: 0,
+          prepayLoanPaid: 0,
+          prepayPrincipal: 0,
+          prepayInterest: 0,
+          prepayBalance: 0,
+          prepayEtf: 0,
+          prepayNetAsset: 0,
+          investEtf: 0,
+          investNetAsset: 0,
+          extraAdded: 0,
+          netDelta: 0
+        };
+      }
+      yAcc.isGrace = yAcc.isGrace && isGrace;
+      yAcc.basePayment += basePayment;
+      yAcc.basePrincipal += basePrincipal;
+      yAcc.baseInterest += baseInterest;
+      yAcc.prepayLoanPaid += prepayLoanPaid;
+      yAcc.prepayPrincipal += prepayPrincipal;
+      yAcc.prepayInterest += prepayInterest;
+      yAcc.extraAdded += extra;
+
+      if (m % 12 === 0 || m === N) {
+        yAcc.baseBalance = baseBalance;
+        yAcc.prepayBalance = prepayBalance;
+        yAcc.prepayEtf = prepayEtf;
+        yAcc.prepayNetAsset = prepayNetAsset;
+        yAcc.investEtf = investEtf;
+        yAcc.investNetAsset = investNetAsset;
+        yAcc.netDelta = netDelta;
+        yearly.push(yAcc);
+
+        const sign = Math.abs(netDelta) < 1 ? 0 : (netDelta > 0 ? 1 : -1);
+        if (prevSign !== 0 && sign !== 0 && sign !== prevSign && crossoverYear === null) {
+          crossoverYear = year;
+        }
+        if (sign !== 0) prevSign = sign;
+        yAcc = null;
+      }
+    }
+
+    const interestSaved = Math.max(0, baseTotalInterest - prepayTotalInterest);
+    const monthsSaved = Math.max(0, N - prepayPayoffMonth);
+    const finalInvestNet = investEtf;
+    const finalPrepayNet = prepayEtf;
+    const finalDelta = finalInvestNet - finalPrepayNet; // positive => ETF wins, negative => Prepay wins
+
+    const graceJumpAmount = G > 0 ? Math.max(0, firstPostGracePayment - firstGracePayment) : 0;
+    const graceJumpPercent = (G > 0 && firstGracePayment > 0)
+      ? ((firstPostGracePayment - firstGracePayment) / firstGracePayment) * 100
+      : 0;
+
+    const stressHalf = paymentSummaryAtRate(params, params.rate + 0.5);
+    const stressOne = paymentSummaryAtRate(params, params.rate + 1.0);
+
+    return {
+      params,
+      monthly,
+      yearly,
+      summary: {
+        totalMonths: N,
+        graceMonths: G,
+        graceMonthlyPayment: firstGracePayment,
+        postGraceMonthlyPayment: firstPostGracePayment,
+        postGraceInterest: firstPostGraceInterest,
+        postGracePrincipal: firstPostGracePrincipal,
+        graceJumpAmount,
+        graceJumpPercent,
+        baseTotalInterest,
+        baseTotalPayment,
+        prepayTotalInterest,
+        prepayTotalLoanPaid,
+        interestSaved,
+        prepayPayoffMonth,
+        monthsSaved,
+        totalExtraContributed,
+        finalInvestNet,
+        finalPrepayNet,
+        finalDelta,
+        winner: Math.abs(finalDelta) < 1 ? 'tie' : (finalDelta > 0 ? 'etf' : 'prepay'),
+        breakEvenEtfAnnual,
+        crossoverYear,
+        stressHalf: {
+          rate: stressHalf.rate,
+          peakMonthly: stressHalf.peakPostGraceMonthly,
+          deltaVsBase: stressHalf.peakPostGraceMonthly - firstPostGracePayment
+        },
+        stressOne: {
+          rate: stressOne.rate,
+          peakMonthly: stressOne.peakPostGraceMonthly,
+          deltaVsBase: stressOne.peakPostGraceMonthly - firstPostGracePayment
+        },
+        lastMonthBasePayment: monthly[N - 1]?.basePayment || 0
+      }
+    };
+  }
+
+  function csvCell(value) {
+    const str = String(value);
+    if (/[",\r\n]/.test(str)) return '"' + str.replaceAll('"', '""') + '"';
+    return str;
+  }
+
+  function buildCsv(result, headers, mode = 'yearly') {
+    const rows = mode === 'monthly' ? result.monthly : result.yearly.filter(r => r.year > 0);
+    const lines = [headers.map(csvCell).join(',')];
+    for (const r of rows) {
+      const period = mode === 'monthly' ? r.month : r.year;
+      lines.push([
+        period,
+        Math.round(r.basePayment),
+        Math.round(r.basePrincipal),
+        Math.round(r.baseInterest),
+        Math.round(r.baseBalance),
+        Math.round(r.prepayLoanPaid),
+        Math.round(r.prepayInterest),
+        Math.round(r.prepayBalance),
+        Math.round(r.prepayEtf),
+        Math.round(r.investEtf),
+        Math.round(r.prepayNetAsset),
+        Math.round(r.investNetAsset),
+        Math.round(r.netDelta)
+      ].map(csvCell).join(','));
+    }
+    // Prepend UTF-8 BOM so Microsoft Excel reads Traditional Chinese headers cleanly
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  }
+
+  const MortgageCalc = {
+    DEFAULTS,
+    PRESETS,
+    normalizeParams,
+    monthlyAnnuity,
+    paymentSummaryAtRate,
+    simulate,
+    buildCsv
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = MortgageCalc;
+  } else {
+    globalThis.MortgageCalc = MortgageCalc;
+  }
+})();
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const langKey = 'mortgage-lab.language';
+  const stateKey = 'mortgage-lab.state';
+  const SCHEMA_VERSION = 1;
+
+  const { DEFAULTS, PRESETS, normalizeParams, simulate, buildCsv } = globalThis.MortgageCalc;
+
+  // Global error escape hatch
+  function showFatalBanner() {
+    const banner = el('errorBanner');
+    if (banner) banner.hidden = false;
+  }
+  window.addEventListener('error', showFatalBanner);
+  window.addEventListener('unhandledrejection', showFatalBanner);
+  el('errorReset').onclick = () => {
+    try { localStorage.removeItem('archive:mortgage-lab:v003:' + stateKey); } catch {}
+    state = { ...DEFAULTS };
+    activeTab = 'net';
+    hoveredYear = null;
+    if (el('errorBanner')) el('errorBanner').hidden = true;
+    if (location.protocol !== 'file:') {
+      location.replace(location.pathname + location.search);
+    } else {
+      syncInputsFromState();
+      recalculateAndRender();
+    }
+  };
+
+  // Language initialization
+  const languageSelect = el('language');
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  if (!choice) {
+    try { choice = matchLanguage(localStorage.getItem('archive:mortgage-lab:v003:' + langKey)); } catch {}
+  }
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    languageSelect.add(new Option(text.name, code));
+  }
+
+  // State loading (defaults <- saved <- URL hash)
+  let state = { ...DEFAULTS };
+  let activeTab = 'net';
+  let scheduleMode = 'yearly';
+  let lastResult = null;
+  let hoveredYear = null;
+  let toastTimer = null;
+  let chartHover = null;
+
+  function loadSaved() {
+    try {
+      const raw = localStorage.getItem('archive:mortgage-lab:v003:' + stateKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.schemaVersion === SCHEMA_VERSION && parsed.params) {
+        state = normalizeParams(parsed.params);
+        if (['net', 'bal', 'bar'].includes(parsed.tab)) activeTab = parsed.tab;
+      }
+    } catch {}
+  }
+
+  function parseHash() {
+    const raw = location.hash.replace(/^#/, '');
+    if (!raw) return false;
+    const params = new URLSearchParams(raw);
+    const next = { ...state };
+    let touched = false;
+    const mapNum = { p: 'principal', r: 'rate', y: 'years', g: 'graceYears', em: 'extraMonthly', ls: 'lumpSum', ly: 'lumpYear', er: 'etfReturn' };
+    for (const [shortKey, field] of Object.entries(mapNum)) {
+      if (params.has(shortKey)) {
+        const val = Number(params.get(shortKey));
+        if (Number.isFinite(val)) { next[field] = val; touched = true; }
+      }
+    }
+    if (params.has('m')) {
+      const m = params.get('m');
+      if (m === 'ep') { next.method = 'equal_principal'; touched = true; }
+      else if (m === 'eq') { next.method = 'equal_payment'; touched = true; }
+    }
+    if (params.has('ag')) {
+      next.afterGrace = params.get('ag') === '1';
+      touched = true;
+    }
+    if (params.has('u')) {
+      const u = params.get('u');
+      if (u === 'wan' || u === 'full') { next.unit = u; touched = true; }
+    }
+    if (params.has('tab')) {
+      const tab = params.get('tab');
+      if (['net', 'bal', 'bar'].includes(tab)) activeTab = tab;
+    }
+    if (touched) state = normalizeParams(next);
+    return touched;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem('archive:mortgage-lab:v003:' + stateKey, JSON.stringify({
+        schemaVersion: SCHEMA_VERSION,
+        params: state,
+        tab: activeTab
+      }));
+    } catch {}
+  }
+
+  function buildShareHash() {
+    const q = new URLSearchParams();
+    q.set('p', String(state.principal));
+    q.set('r', String(state.rate));
+    q.set('y', String(state.years));
+    q.set('m', state.method === 'equal_principal' ? 'ep' : 'eq');
+    q.set('g', String(state.graceYears));
+    q.set('em', String(state.extraMonthly));
+    q.set('ls', String(state.lumpSum));
+    q.set('ly', String(state.lumpYear));
+    if (state.afterGrace) q.set('ag', '1');
+    q.set('er', String(state.etfReturn));
+    q.set('u', state.unit);
+    if (activeTab !== 'net') q.set('tab', activeTab);
+    return '#' + q.toString();
+  }
+
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function t(key, vars) {
+    const dict = messages[currentLang()] || messages.en;
+    let text = dict[key] ?? messages.en[key] ?? key;
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) {
+        text = text.replaceAll('{' + k + '}', String(v));
+      }
+    }
+    return text;
+  }
+
+  // Safely render **bold** spans without innerHTML
+  function renderRich(node, text) {
+    node.replaceChildren();
+    const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        node.append(strong);
+      } else if (part) {
+        node.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  function fmtMoney(amount, compact = false) {
+    const lang = currentLang();
+    const abs = Math.abs(amount);
+    const sign = amount < -0.5 ? '−' : '';
+    if (lang === 'zh-TW') {
+      if (compact && abs >= 10000) {
+        const wan = abs / 10000;
+        const decimals = wan >= 100 ? 0 : (wan >= 10 ? 1 : 2);
+        return sign + 'NT$' + wan.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: decimals }) + '萬';
+      }
+      return sign + 'NT$' + Math.round(abs).toLocaleString('en-US');
+    }
+    if (compact) {
+      if (abs >= 1e6) return sign + '$' + (abs / 1e6).toFixed(2) + 'M';
+      if (abs >= 1e3) return sign + '$' + Math.round(abs / 1e3).toLocaleString('en-US') + 'k';
+    }
+    return sign + '$' + Math.round(abs).toLocaleString('en-US');
+  }
+
+  function fmtDuration(months) {
+    const y = Math.floor(months / 12);
+    const m = months % 12;
+    const ys = t('yrShort');
+    const ms = t('moShort');
+    if (y === 0) return m + ' ' + ms;
+    if (m === 0) return y + ' ' + ys;
+    return y + ' ' + ys + ' ' + m + ' ' + ms;
+  }
+
+  function fmtAxisMoney(amount) {
+    const lang = currentLang();
+    const sign = amount < 0 ? '−' : '';
+    const abs = Math.abs(amount);
+    if (lang === 'zh-TW') {
+      if (abs >= 1e6) return sign + (abs / 1e4).toFixed(0) + '萬';
+      if (abs >= 1e4) return sign + (abs / 1e4).toFixed(abs % 1e4 === 0 ? 0 : 1) + '萬';
+      return sign + Math.round(abs).toLocaleString('en-US');
+    }
+    if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1) + 'M';
+    if (abs >= 1e3) return sign + Math.round(abs / 1e3) + 'k';
+    return sign + Math.round(abs);
+  }
+
+  function hideToast() {
+    const toast = el('toast');
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    toast.hidden = true;
+    toast.replaceChildren();
+  }
+
+  function showToast(msg, opts = {}) {
+    const toast = el('toast');
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = msg;
+    toast.append(span);
+    if (opts.actionLabel && typeof opts.onAction === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-undo';
+      btn.textContent = opts.actionLabel;
+      btn.onclick = () => {
+        hideToast();
+        opts.onAction();
+      };
+      toast.append(btn);
+    }
+    toast.hidden = false;
+    try {
+      if (typeof toast.showPopover === 'function') {
+        if (!toast.matches(':popover-open')) toast.showPopover();
+      }
+    } catch {}
+    const duration = opts.duration || 2200;
+    toastTimer = setTimeout(hideToast, duration);
+  }
+
+  function applyTranslations() {
+    const code = currentLang();
+    const dict = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = 'ltr';
+    document.title = dict.appTitle;
+    el('version').textContent = RELEASE;
+    languageSelect.options[0].textContent = dict.auto;
+    languageSelect.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) {
+      el(id).setAttribute('aria-label', dict[id]);
+    }
+    const moreLink = el('moreAppsLink');
+    if (moreLink) moreLink.setAttribute('aria-label', dict.moreAppsAria);
+
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (dict[key]) node.textContent = dict[key];
+    }
+    for (const node of document.querySelectorAll('[data-rich]')) {
+      const key = node.dataset.rich;
+      if (dict[key]) renderRich(node, dict[key]);
+    }
+    syncInputsFromState();
+    recalculateAndRender();
+  }
+
+  function syncInputsFromState() {
+    const isWan = state.unit === 'wan';
+    el('unitWan').classList.toggle('active', isWan);
+    el('unitFull').classList.toggle('active', !isWan);
+
+    const pInput = el('principalInput');
+    if (isWan) {
+      pInput.min = '10'; pInput.max = '20000'; pInput.step = '50';
+      pInput.value = String(Math.round((state.principal / 10000) * 100) / 100);
+    } else {
+      pInput.min = '100000'; pInput.max = '200000000'; pInput.step = '100000';
+      pInput.value = String(state.principal);
+    }
+    el('principalRange').value = String(Math.min(40000000, Math.max(1000000, state.principal)));
+    el('principalHint').textContent = isWan
+      ? fmtMoney(state.principal)
+      : (currentLang() === 'zh-TW' ? (state.principal / 10000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' 萬' : fmtMoney(state.principal, true));
+    el('principalUnit').textContent = isWan ? t('unitSuffixWan') : t('unitSuffixFull');
+
+    el('rateInput').value = state.rate.toFixed(2);
+    el('rateRange').value = String(Math.min(6, state.rate));
+
+    el('yearsInput').value = String(state.years);
+    for (const btn of document.querySelectorAll('[data-years]')) {
+      btn.classList.toggle('active', Number(btn.dataset.years) === state.years);
+    }
+
+    el('methodEqualPayment').classList.toggle('active', state.method === 'equal_payment');
+    el('methodEqualPrincipal').classList.toggle('active', state.method === 'equal_principal');
+
+    el('graceReadout').textContent = state.graceYears === 0 ? t('graceNone') : state.graceYears + ' ' + t('yrShort');
+    for (const btn of document.querySelectorAll('[data-grace]')) {
+      const g = Number(btn.dataset.grace);
+      btn.disabled = g >= state.years;
+      btn.classList.toggle('active', g === state.graceYears);
+    }
+
+    el('extraMonthlyInput').value = String(state.extraMonthly);
+    el('extraMonthlyRange').value = String(Math.min(80000, state.extraMonthly));
+    el('extraMonthlyHint').textContent = fmtMoney(state.extraMonthly);
+    el('extraMonthlyUnit').textContent = t('unitSuffixMonthly');
+
+    const lsInput = el('lumpSumInput');
+    if (isWan) {
+      lsInput.max = '20000'; lsInput.step = '10';
+      lsInput.value = String(Math.round((state.lumpSum / 10000) * 100) / 100);
+    } else {
+      lsInput.max = '200000000'; lsInput.step = '50000';
+      lsInput.value = String(state.lumpSum);
+    }
+    el('lumpSumHint').textContent = fmtMoney(state.lumpSum);
+    el('lumpSumUnit').textContent = isWan ? t('unitSuffixWan') : t('unitSuffixFull');
+    el('lumpYearInput').max = String(state.years);
+    el('lumpYearInput').value = String(state.lumpYear);
+
+    el('afterGraceCheck').checked = state.afterGrace;
+
+    el('etfReturnInput').value = state.etfReturn.toFixed(1);
+    el('etfReturnRange').value = String(Math.min(12, state.etfReturn));
+
+    // Active preset match
+    for (const btn of document.querySelectorAll('[data-preset]')) {
+      const preset = PRESETS.find(p => p.id === btn.dataset.preset);
+      const match = preset &&
+        preset.principal === state.principal &&
+        preset.rate === state.rate &&
+        preset.years === state.years &&
+        preset.method === state.method &&
+        preset.graceYears === state.graceYears &&
+        preset.extraMonthly === state.extraMonthly &&
+        preset.lumpSum === state.lumpSum &&
+        preset.afterGrace === state.afterGrace &&
+        preset.etfReturn === state.etfReturn;
+      btn.classList.toggle('active', Boolean(match));
+    }
+
+    // Active chart tab
+    for (const tabBtn of document.querySelectorAll('[data-tab]')) {
+      const active = tabBtn.dataset.tab === activeTab;
+      tabBtn.classList.toggle('active', active);
+      tabBtn.setAttribute('aria-selected', String(active));
+    }
+
+    el('schedYearly').classList.toggle('active', scheduleMode === 'yearly');
+    el('schedMonthly').classList.toggle('active', scheduleMode === 'monthly');
+  }
+
+  function renderKpis(result) {
+    const s = result.summary;
+    const hasGrace = s.graceMonths > 0;
+    el('kpiGraceTitle').textContent = hasGrace ? t('kpiGraceLabel') : t('kpiNoGraceLabel');
+    el('kpiPostGrace').textContent = fmtMoney(s.postGraceMonthlyPayment);
+
+    const badge = el('kpiGraceBadge');
+    if (hasGrace) {
+      el('kpiGraceSub').textContent = t('kpiGraceFrom', { amt: fmtMoney(s.graceMonthlyPayment) });
+      badge.textContent = t('kpiGraceJump', { pct: Math.round(s.graceJumpPercent) });
+      badge.hidden = false;
+    } else if (state.method === 'equal_principal') {
+      el('kpiGraceSub').textContent = t('kpiEqualPrincipalNote', { amt: fmtMoney(s.lastMonthBasePayment) });
+      badge.hidden = true;
+    } else {
+      el('kpiGraceSub').textContent = t('kpiEqualPaymentNote', { years: state.years });
+      badge.hidden = true;
+    }
+
+    el('kpiInterestSaved').textContent = fmtMoney(s.interestSaved, true);
+    el('kpiInterestBase').textContent = t('kpiInterestBase', { amt: fmtMoney(s.baseTotalInterest, true) });
+
+    if (s.monthsSaved > 0) {
+      el('kpiTermShortened').textContent = fmtDuration(s.monthsSaved);
+      el('kpiPayoffSub').textContent = t('kpiPayoffAt', { dur: fmtDuration(s.prepayPayoffMonth) });
+    } else {
+      el('kpiTermShortened').textContent = '0 ' + t('moShort');
+      el('kpiPayoffSub').textContent = t('kpiNoShorten');
+    }
+
+    const winCard = el('kpiWinnerCard');
+    const winTag = el('kpiWinnerTag');
+    const winLead = el('kpiWinnerLead');
+    winCard.classList.remove('win-etf', 'win-prepay');
+    winTag.classList.remove('badge-etf', 'badge-sage');
+    winLead.classList.remove('val-etf', 'val-sage');
+
+    if (s.winner === 'etf') {
+      winCard.classList.add('win-etf');
+      winTag.classList.add('badge-etf');
+      winTag.textContent = t('kpiWinnerEtf');
+      winLead.classList.add('val-etf');
+      winLead.textContent = '+' + fmtMoney(s.finalDelta, true);
+    } else if (s.winner === 'prepay') {
+      winCard.classList.add('win-prepay');
+      winTag.classList.add('badge-sage');
+      winTag.textContent = t('kpiWinnerPrepay');
+      winLead.classList.add('val-sage');
+      winLead.textContent = '+' + fmtMoney(Math.abs(s.finalDelta), true);
+    } else {
+      winTag.classList.add('badge-sage');
+      winTag.textContent = t('kpiWinnerTie');
+      winLead.textContent = fmtMoney(0);
+    }
+    el('kpiBreakEven').textContent = t('kpiBreakEven', { rate: s.breakEvenEtfAnnual.toFixed(2) });
+  }
+
+  function renderMobileStrip(result) {
+    const s = result.summary;
+    const payEl = el('mobileStripPay');
+    const winEl = el('mobileStripWinner');
+    if (!payEl || !winEl) return;
+
+    payEl.textContent = s.graceMonths > 0
+      ? t('mobilePayGrace', { amt: fmtMoney(s.postGraceMonthlyPayment), pct: Math.round(s.graceJumpPercent) })
+      : t('mobilePayNormal', { amt: fmtMoney(s.postGraceMonthlyPayment) });
+
+    winEl.classList.toggle('win-prepay', s.winner === 'prepay');
+    if (s.winner === 'etf') {
+      winEl.textContent = t('mobileLeadEtf', { amt: fmtMoney(s.finalDelta, true) });
+    } else if (s.winner === 'prepay') {
+      winEl.textContent = t('mobileLeadPrepay', { amt: fmtMoney(Math.abs(s.finalDelta), true) });
+    } else {
+      winEl.textContent = t('mobileLeadTie');
+    }
+  }
+
+  function renderShock(result) {
+    const s = result.summary;
+    const body = el('shockBody');
+    const stress = el('shockStress');
+    body.replaceChildren();
+    stress.replaceChildren();
+
+    const makeBarRow = (label, total, intAmt, priAmt, maxVal) => {
+      const row = document.createElement('div');
+      row.className = 'shock-row';
+      const meta = document.createElement('div');
+      meta.className = 'shock-row-meta';
+      const lbl = document.createElement('span');
+      lbl.textContent = label;
+      const val = document.createElement('strong');
+      val.dir = 'ltr';
+      val.textContent = fmtMoney(total) + ' / ' + t('moShort');
+      meta.append(lbl, val);
+
+      const track = document.createElement('div');
+      track.className = 'shock-track';
+      const intSeg = document.createElement('div');
+      intSeg.className = 'shock-seg shock-seg-int';
+      intSeg.style.width = (maxVal > 0 ? (intAmt / maxVal) * 100 : 0).toFixed(2) + '%';
+      const priSeg = document.createElement('div');
+      priSeg.className = 'shock-seg shock-seg-pri';
+      priSeg.style.width = (maxVal > 0 ? (priAmt / maxVal) * 100 : 0).toFixed(2) + '%';
+      track.append(intSeg, priSeg);
+      row.append(meta, track);
+      return row;
+    };
+
+    const maxBar = Math.max(1, s.postGraceMonthlyPayment);
+    if (s.graceMonths > 0) {
+      body.append(
+        makeBarRow(
+          t('shockDuring', { g: state.graceYears }),
+          s.graceMonthlyPayment,
+          s.graceMonthlyPayment,
+          0,
+          maxBar
+        ),
+        makeBarRow(
+          t('shockAfter', { start: state.graceYears + 1 }),
+          s.postGraceMonthlyPayment,
+          s.postGraceInterest,
+          s.postGracePrincipal,
+          maxBar
+        )
+      );
+      const jump = document.createElement('div');
+      jump.className = 'shock-jump-note';
+      jump.textContent = t('shockJumpLine', {
+        amt: fmtMoney(s.graceJumpAmount),
+        pct: s.graceJumpPercent.toFixed(1)
+      });
+      body.append(jump);
+    } else {
+      const note = document.createElement('div');
+      note.className = 'panel-sub';
+      note.textContent = t('shockNoGrace');
+      body.append(
+        note,
+        makeBarRow(
+          t('kpiNoGraceLabel'),
+          s.postGraceMonthlyPayment,
+          s.postGraceInterest,
+          s.postGracePrincipal,
+          maxBar
+        )
+      );
+    }
+
+    const stressLead = document.createElement('span');
+    stressLead.textContent = t('shockStressTitle');
+    stress.append(stressLead);
+    for (const [bump, obj] of [['0.5', s.stressHalf], ['1.0', s.stressOne]]) {
+      const item = document.createElement('span');
+      const strong = document.createElement('strong');
+      strong.dir = 'ltr';
+      strong.textContent = t('shockStressItem', {
+        bump,
+        rate: obj.rate.toFixed(2),
+        amt: fmtMoney(obj.peakMonthly),
+        delta: '+' + fmtMoney(Math.max(0, obj.deltaVsBase))
+      });
+      item.append(strong);
+      stress.append(item);
+    }
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    return node;
+  }
+
+  function updateChartReadout(yearIdx) {
+    const bar = el('chartReadout');
+    bar.replaceChildren();
+    if (!lastResult) return;
+    const rows = lastResult.yearly;
+    const pt = rows[Math.max(0, Math.min(rows.length - 1, yearIdx ?? (rows.length - 1)))];
+    if (!pt) return;
+
+    const addItem = (label, value, cls) => {
+      const span = document.createElement('span');
+      if (label) span.append(document.createTextNode(label + ' '));
+      const strong = document.createElement('strong');
+      strong.dir = 'ltr';
+      if (cls) strong.className = cls;
+      strong.textContent = value;
+      span.append(strong);
+      bar.append(span);
+    };
+
+    const yLabel = currentLang() === 'zh-TW' ? '第 ' + pt.year + ' 年' : 'Yr ' + pt.year;
+    addItem('', yLabel);
+    if (activeTab === 'net') {
+      addItem(t('legendPrepay'), fmtMoney(pt.prepayNetAsset, true), 'val-sage');
+      addItem(t('legendEtf'), fmtMoney(pt.investNetAsset, true), 'val-etf');
+      const sign = pt.netDelta >= 0 ? '+' : '';
+      addItem('Δ', sign + fmtMoney(pt.netDelta, true), pt.netDelta >= 0 ? 'val-etf' : 'val-sage');
+    } else if (activeTab === 'bal') {
+      addItem(t('legendBaseBal'), fmtMoney(pt.baseBalance, true));
+      addItem(t('legendPrepayBal'), fmtMoney(pt.prepayBalance, true), 'val-sage');
+      addItem(t('legendEtfVal'), fmtMoney(pt.investEtf, true), 'val-etf');
+    } else {
+      addItem(t('legendPrincipal'), fmtMoney(pt.basePrincipal, true), 'val-sage');
+      addItem(t('legendInterest'), fmtMoney(pt.baseInterest, true), 'val-warn');
+      addItem(t('colBasePayYear'), fmtMoney(pt.basePayment, true));
+    }
+  }
+
+  function updateChartHover(yr) {
+    if (!chartHover) return;
+    const { rows, maxYear, padL, plotW, xOf, yOf, mode, line, dotA, dotB } = chartHover;
+    if (mode === 'bar') {
+      if (yr !== null && yr >= 1 && yr <= maxYear) {
+        const cx = padL + ((yr - 0.5) / maxYear) * plotW;
+        line.setAttribute('x1', String(cx));
+        line.setAttribute('x2', String(cx));
+        line.removeAttribute('visibility');
+      } else {
+        line.setAttribute('visibility', 'hidden');
+      }
+      return;
+    }
+    const activeYr = yr !== null ? yr : rows.length - 1;
+    const pt = rows[Math.max(0, Math.min(rows.length - 1, activeYr))];
+    if (!pt) return;
+    const hx = xOf(pt.year);
+    line.setAttribute('x1', String(hx));
+    line.setAttribute('x2', String(hx));
+    if (mode === 'net') {
+      dotA.setAttribute('cx', String(hx));
+      dotA.setAttribute('cy', String(yOf(pt.prepayNetAsset)));
+      dotB.setAttribute('cx', String(hx));
+      dotB.setAttribute('cy', String(yOf(pt.investNetAsset)));
+    } else {
+      dotA.setAttribute('cx', String(hx));
+      dotA.setAttribute('cy', String(yOf(pt.prepayBalance)));
+      dotB.setAttribute('cx', String(hx));
+      dotB.setAttribute('cy', String(yOf(pt.investEtf)));
+    }
+  }
+
+  function renderChart(result) {
+    const svg = el('mainChart');
+    svg.replaceChildren();
+    chartHover = null;
+
+    const legend = el('chartLegend');
+    legend.replaceChildren();
+    const addLeg = (cls, text) => {
+      const item = document.createElement('span');
+      item.className = 'leg-item';
+      const dot = document.createElement('i');
+      dot.className = 'dot ' + cls;
+      item.append(dot, document.createTextNode(text));
+      legend.append(item);
+    };
+
+    if (activeTab === 'net') {
+      el('chartSubNote').textContent = t('chartNetNote');
+      addLeg('dot-pri', t('legendPrepay'));
+      addLeg('dot-etf', t('legendEtf'));
+      if (result.summary.crossoverYear !== null) {
+        const pill = document.createElement('span');
+        pill.className = 'chart-pill-note';
+        pill.textContent = t('chartCrossover', { y: result.summary.crossoverYear });
+        legend.append(pill);
+      }
+    } else if (activeTab === 'bal') {
+      el('chartSubNote').textContent = t('chartBalNote');
+      addLeg('dot-base', t('legendBaseBal'));
+      addLeg('dot-pri', t('legendPrepayBal'));
+      addLeg('dot-etf', t('legendEtfVal'));
+    } else {
+      el('chartSubNote').textContent = t('chartBarNote');
+      addLeg('dot-pri', t('legendPrincipal'));
+      addLeg('dot-int', t('legendInterest'));
+    }
+
+    const W = 760, H = 320;
+    const padL = 64, padR = 20, padT = 22, padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const rows = result.yearly;
+    const maxYear = Math.max(1, state.years);
+    const xOf = yr => padL + (yr / maxYear) * plotW;
+
+    // Grace period background shading
+    if (state.graceYears > 0) {
+      const gx = xOf(state.graceYears);
+      svg.append(svgEl('rect', {
+        x: padL, y: padT, width: Math.max(0, gx - padL), height: plotH,
+        fill: '#a44f34', 'fill-opacity': '0.07'
+      }));
+      const graceTxt = svgEl('text', {
+        x: padL + (gx - padL) / 2, y: padT + 14,
+        'text-anchor': 'middle', class: 'chart-axis-text', fill: '#a44f34'
+      });
+      graceTxt.textContent = t('chartGraceZone');
+      svg.append(graceTxt);
+    }
+
+    // Nice rounded Y ticks
+    let rawMin = 0, rawMax = 1;
+    if (activeTab === 'net') {
+      const vals = rows.flatMap(r => [r.prepayNetAsset, r.investNetAsset, 0]);
+      rawMin = Math.min(...vals);
+      rawMax = Math.max(...vals);
+    } else if (activeTab === 'bal') {
+      const vals = rows.flatMap(r => [r.baseBalance, r.prepayBalance, r.investEtf]);
+      rawMin = 0;
+      rawMax = Math.max(100000, ...vals);
+    } else {
+      const bars = rows.filter(r => r.year > 0);
+      rawMin = 0;
+      rawMax = Math.max(10000, ...bars.map(r => r.basePayment));
+    }
+    const rawSpan = Math.max(10000, rawMax - rawMin);
+    const mag = Math.pow(10, Math.floor(Math.log10(rawSpan / 4)));
+    const norm = (rawSpan / 4) / mag;
+    const niceMult = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+    const niceStep = niceMult * mag;
+    const minY = rawMin < 0 ? Math.floor(rawMin / niceStep) * niceStep : 0;
+    const maxY = Math.ceil(rawMax / niceStep) * niceStep;
+    const yOf = v => padT + plotH - ((v - minY) / Math.max(1, maxY - minY)) * plotH;
+
+    for (let v = minY; v <= maxY + niceStep * 0.01; v += niceStep) {
+      const val = Math.abs(v) < 1e-6 ? 0 : v;
+      const y = yOf(val);
+      svg.append(svgEl('line', { x1: padL, y1: y, x2: W - padR, y2: y, class: val === 0 ? 'chart-zero-line' : 'chart-grid-line' }));
+      const label = svgEl('text', {
+        x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'chart-axis-text'
+      });
+      label.textContent = fmtAxisMoney(val);
+      svg.append(label);
+    }
+
+    // X ticks
+    const step = maxYear <= 10 ? 2 : (maxYear <= 25 ? 5 : (maxYear <= 40 ? 5 : 10));
+    for (let yr = 0; yr <= maxYear; yr += step) {
+      const x = xOf(yr);
+      const tNode = svgEl('text', { x, y: H - 10, 'text-anchor': 'middle', class: 'chart-axis-text' });
+      tNode.textContent = String(yr);
+      svg.append(tNode);
+    }
+    if (maxYear % step !== 0) {
+      const last = svgEl('text', { x: xOf(maxYear), y: H - 10, 'text-anchor': 'middle', class: 'chart-axis-text' });
+      last.textContent = String(maxYear);
+      svg.append(last);
+    }
+
+    if (activeTab === 'bar') {
+      const bars = rows.filter(r => r.year > 0);
+      const barW = Math.max(3, (plotW / maxYear) * 0.72);
+      for (const r of bars) {
+        const cx = padL + ((r.year - 0.5) / maxYear) * plotW;
+        const x = cx - barW / 2;
+        const intH = Math.max(0, yOf(0) - yOf(r.baseInterest));
+        const priH = Math.max(0, yOf(0) - yOf(r.basePrincipal));
+        svg.append(svgEl('rect', {
+          x, y: yOf(r.basePrincipal), width: barW, height: priH,
+          fill: '#2f5d49', rx: 1
+        }));
+        svg.append(svgEl('rect', {
+          x, y: yOf(r.basePrincipal) - intH, width: barW, height: intH,
+          fill: '#a44f34', 'fill-opacity': '0.84', rx: 1
+        }));
+      }
+      const hoverLine = svgEl('line', {
+        x1: padL, y1: padT, x2: padL, y2: padT + plotH,
+        stroke: '#243028', 'stroke-width': 1.2, 'stroke-dasharray': '3 3',
+        visibility: 'hidden'
+      });
+      svg.append(hoverLine);
+      chartHover = { rows, maxYear, padL, plotW, xOf, yOf, mode: 'bar', line: hoverLine, dotA: null, dotB: null };
+    } else {
+      const linePath = getter => rows.map((r, i) => (i === 0 ? 'M' : 'L') + xOf(r.year).toFixed(1) + ',' + yOf(getter(r)).toFixed(1)).join(' ');
+
+      if (activeTab === 'net') {
+        // Subtle shaded area between ETF and Prepay curves
+        const upper = rows.map(r => xOf(r.year).toFixed(1) + ',' + yOf(r.investNetAsset).toFixed(1)).join(' L ');
+        const lower = [...rows].reverse().map(r => xOf(r.year).toFixed(1) + ',' + yOf(r.prepayNetAsset).toFixed(1)).join(' L ');
+        const winColor = result.summary.winner === 'etf' ? '#2e5d88' : '#2f5d49';
+        svg.append(svgEl('path', {
+          d: 'M ' + upper + ' L ' + lower + ' Z',
+          fill: winColor, 'fill-opacity': '0.10'
+        }));
+        svg.append(svgEl('path', {
+          d: linePath(r => r.prepayNetAsset),
+          fill: 'none', stroke: '#2f5d49', 'stroke-width': 2.6, 'stroke-linejoin': 'round'
+        }));
+        svg.append(svgEl('path', {
+          d: linePath(r => r.investNetAsset),
+          fill: 'none', stroke: '#2e5d88', 'stroke-width': 2.6, 'stroke-linejoin': 'round'
+        }));
+      } else {
+        svg.append(svgEl('path', {
+          d: linePath(r => r.baseBalance),
+          fill: 'none', stroke: '#8f9690', 'stroke-width': 2, 'stroke-dasharray': '5 4'
+        }));
+        svg.append(svgEl('path', {
+          d: linePath(r => r.prepayBalance),
+          fill: 'none', stroke: '#2f5d49', 'stroke-width': 2.5, 'stroke-linejoin': 'round'
+        }));
+        svg.append(svgEl('path', {
+          d: linePath(r => r.investEtf),
+          fill: 'none', stroke: '#2e5d88', 'stroke-width': 2.6, 'stroke-linejoin': 'round'
+        }));
+      }
+
+      const hoverLine = svgEl('line', {
+        x1: padL, y1: padT, x2: padL, y2: padT + plotH,
+        stroke: '#243028', 'stroke-width': 1, 'stroke-dasharray': '3 3', 'stroke-opacity': '0.55'
+      });
+      const dotA = svgEl('circle', {
+        cx: padL, cy: padT, r: activeTab === 'net' ? 4.5 : 4,
+        fill: '#2f5d49', stroke: '#fff', 'stroke-width': 1.5
+      });
+      const dotB = svgEl('circle', {
+        cx: padL, cy: padT, r: 4.5,
+        fill: '#2e5d88', stroke: '#fff', 'stroke-width': 1.5
+      });
+      svg.append(hoverLine, dotA, dotB);
+      chartHover = { rows, maxYear, padL, plotW, xOf, yOf, mode: activeTab, line: hoverLine, dotA, dotB };
+    }
+
+    updateChartHover(hoveredYear);
+
+    // Transparent hover capture rect
+    const overlay = svgEl('rect', {
+      x: padL, y: padT, width: plotW, height: plotH,
+      fill: 'transparent', style: 'cursor: crosshair'
+    });
+    const pickYear = clientX => {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      const relX = ((clientX - rect.left) / rect.width) * W;
+      const frac = Math.max(0, Math.min(1, (relX - padL) / plotW));
+      const yr = activeTab === 'bar'
+        ? Math.max(1, Math.min(maxYear, Math.ceil(frac * maxYear)))
+        : Math.round(frac * maxYear);
+      if (yr !== hoveredYear) {
+        hoveredYear = yr;
+        updateChartReadout(yr);
+        updateChartHover(yr);
+      }
+    };
+    overlay.addEventListener('pointermove', e => pickYear(e.clientX));
+    overlay.addEventListener('pointerdown', e => pickYear(e.clientX));
+    svg.append(overlay);
+
+    updateChartReadout(hoveredYear);
+  }
+
+  function renderTable(result) {
+    const thead = el('scheduleHead');
+    const tbody = el('scheduleBody');
+    thead.replaceChildren();
+    tbody.replaceChildren();
+
+    const periodLabel = scheduleMode === 'monthly' ? t('colMonth') : t('colYear');
+    const basePayLabel = scheduleMode === 'monthly' ? t('colBasePayMonth') : t('colBasePayYear');
+    const headers = [
+      periodLabel, basePayLabel, t('colPrincipal'), t('colInterest'),
+      t('colBaseBal'), t('colPrepayBal'), t('colPrepayEtf'), t('colEtfVal'),
+      t('colPrepayNet'), t('colEtfNet'), t('colDelta')
+    ];
+    const hRow = document.createElement('tr');
+    for (const h of headers) {
+      const th = document.createElement('th');
+      th.textContent = h;
+      hRow.append(th);
+    }
+    thead.append(hRow);
+
+    const rows = scheduleMode === 'monthly' ? result.monthly : result.yearly.filter(r => r.year > 0);
+    const payoffYear = Math.ceil(result.summary.prepayPayoffMonth / 12);
+    const frag = document.createDocumentFragment();
+
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      if (r.isGrace) tr.className = 'row-grace';
+
+      const tdP = document.createElement('td');
+      const pNum = scheduleMode === 'monthly' ? r.month : r.year;
+      tdP.textContent = scheduleMode === 'monthly'
+        ? (r.year + t('yrShort') + ' M' + r.monthInYear)
+        : (currentLang() === 'zh-TW' ? '第 ' + pNum + ' 年' : 'Yr ' + pNum);
+      if (r.isGrace) {
+        const tag = document.createElement('span');
+        tag.className = 'row-tag';
+        tag.textContent = t('graceTag');
+        tdP.append(tag);
+      } else if (
+        result.summary.monthsSaved > 0 &&
+        ((scheduleMode === 'monthly' && r.month === result.summary.prepayPayoffMonth) ||
+         (scheduleMode === 'yearly' && r.year === payoffYear))
+      ) {
+        const tag = document.createElement('span');
+        tag.className = 'row-tag row-tag-done';
+        tag.textContent = t('paidOffTag');
+        tdP.append(tag);
+      }
+      tr.append(tdP);
+
+      const vals = [
+        Math.round(r.basePayment).toLocaleString('en-US'),
+        Math.round(r.basePrincipal).toLocaleString('en-US'),
+        Math.round(r.baseInterest).toLocaleString('en-US'),
+        Math.round(r.baseBalance).toLocaleString('en-US'),
+        Math.round(r.prepayBalance).toLocaleString('en-US'),
+        Math.round(r.prepayEtf).toLocaleString('en-US'),
+        Math.round(r.investEtf).toLocaleString('en-US'),
+        Math.round(r.prepayNetAsset).toLocaleString('en-US'),
+        Math.round(r.investNetAsset).toLocaleString('en-US')
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.textContent = v;
+        tr.append(td);
+      }
+      const tdD = document.createElement('td');
+      const d = Math.round(r.netDelta);
+      tdD.className = d > 0 ? 'delta-pos' : (d < 0 ? 'delta-neg' : '');
+      tdD.textContent = (d > 0 ? '+' : '') + d.toLocaleString('en-US');
+      tr.append(tdD);
+      frag.append(tr);
+    }
+    tbody.append(frag);
+  }
+
+  function recalculateAndRender() {
+    lastResult = simulate(state);
+    renderKpis(lastResult);
+    renderMobileStrip(lastResult);
+    renderShock(lastResult);
+    renderChart(lastResult);
+    renderTable(lastResult);
+  }
+
+  function updateState(patch, shouldSyncInputs = true) {
+    state = normalizeParams({ ...state, ...patch });
+    hoveredYear = null;
+    saveState();
+    if (shouldSyncInputs) syncInputsFromState();
+    recalculateAndRender();
+  }
+
+  // Event bindings
+  languageSelect.onchange = () => {
+    choice = matchLanguage(languageSelect.value);
+    try {
+      if (choice) localStorage.setItem('archive:mortgage-lab:v003:' + langKey, choice);
+      else localStorage.removeItem('archive:mortgage-lab:v003:' + langKey);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    applyTranslations();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) applyTranslations(); });
+
+  el('presetGrid').onclick = e => {
+    const btn = e.target.closest('[data-preset]');
+    if (!btn) return;
+    const preset = PRESETS.find(p => p.id === btn.dataset.preset);
+    if (preset) updateState({ ...preset });
+  };
+
+  el('unitWan').onclick = () => updateState({ unit: 'wan' });
+  el('unitFull').onclick = () => updateState({ unit: 'full' });
+
+  el('principalInput').oninput = e => {
+    const raw = Number(e.target.value);
+    if (!Number.isFinite(raw)) return;
+    const principal = state.unit === 'wan' ? raw * 10000 : raw;
+    updateState({ principal }, false);
+    el('principalRange').value = String(Math.min(40000000, Math.max(1000000, state.principal)));
+    el('principalHint').textContent = state.unit === 'wan'
+      ? fmtMoney(state.principal)
+      : fmtMoney(state.principal, true);
+  };
+  el('principalRange').oninput = e => updateState({ principal: Number(e.target.value) });
+
+  el('rateInput').oninput = e => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v)) {
+      updateState({ rate: v }, false);
+      el('rateRange').value = String(Math.min(6, state.rate));
+    }
+  };
+  el('rateRange').oninput = e => updateState({ rate: Number(e.target.value) });
+
+  el('yearsInput').oninput = e => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 1) updateState({ years: v });
+  };
+  for (const btn of document.querySelectorAll('[data-years]')) {
+    btn.onclick = () => updateState({ years: Number(btn.dataset.years) });
+  }
+
+  el('methodEqualPayment').onclick = () => updateState({ method: 'equal_payment' });
+  el('methodEqualPrincipal').onclick = () => updateState({ method: 'equal_principal' });
+
+  el('gracePills').onclick = e => {
+    const btn = e.target.closest('[data-grace]');
+    if (!btn || btn.disabled) return;
+    updateState({ graceYears: Number(btn.dataset.grace) });
+  };
+
+  el('extraMonthlyInput').oninput = e => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v)) {
+      updateState({ extraMonthly: v }, false);
+      el('extraMonthlyRange').value = String(Math.min(80000, state.extraMonthly));
+      el('extraMonthlyHint').textContent = fmtMoney(state.extraMonthly);
+    }
+  };
+  el('extraMonthlyRange').oninput = e => updateState({ extraMonthly: Number(e.target.value) });
+
+  el('lumpSumInput').oninput = e => {
+    const raw = Number(e.target.value);
+    if (!Number.isFinite(raw)) return;
+    const lumpSum = state.unit === 'wan' ? raw * 10000 : raw;
+    updateState({ lumpSum }, false);
+    el('lumpSumHint').textContent = fmtMoney(state.lumpSum);
+  };
+  el('lumpYearInput').oninput = e => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v)) updateState({ lumpYear: v }, false);
+  };
+  el('afterGraceCheck').onchange = e => updateState({ afterGrace: e.target.checked });
+
+  el('etfReturnInput').oninput = e => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v)) {
+      updateState({ etfReturn: v }, false);
+      el('etfReturnRange').value = String(Math.min(12, state.etfReturn));
+    }
+  };
+  el('etfReturnRange').oninput = e => updateState({ etfReturn: Number(e.target.value) });
+
+  el('mobileStrip').onclick = () => {
+    const results = document.querySelector('.results-col');
+    if (results) results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  el('resetBtn').onclick = () => {
+    const prevState = { ...state };
+    const prevTab = activeTab;
+    hoveredYear = null;
+    updateState({ ...DEFAULTS });
+    showToast(t('resetDone'), {
+      actionLabel: t('undo'),
+      duration: 5000,
+      onAction: () => {
+        activeTab = prevTab;
+        updateState(prevState);
+        showToast(t('undoDone'));
+      }
+    });
+  };
+
+  for (const tabBtn of document.querySelectorAll('[data-tab]')) {
+    tabBtn.onclick = () => {
+      activeTab = tabBtn.dataset.tab;
+      hoveredYear = null;
+      saveState();
+      syncInputsFromState();
+      renderChart(lastResult);
+    };
+  }
+
+  el('schedYearly').onclick = () => {
+    scheduleMode = 'yearly';
+    syncInputsFromState();
+    renderTable(lastResult);
+  };
+  el('schedMonthly').onclick = () => {
+    scheduleMode = 'monthly';
+    syncInputsFromState();
+    renderTable(lastResult);
+  };
+
+  el('exportCsvBtn').onclick = () => {
+    if (!lastResult) return;
+    const headers = [
+      scheduleMode === 'monthly' ? t('colMonth') : t('colYear'),
+      scheduleMode === 'monthly' ? t('colBasePayMonth') : t('colBasePayYear'),
+      t('colPrincipal'), t('colInterest'), t('colBaseBal'),
+      t('colPrepayPay'), t('colPrepayInt'), t('colPrepayBal'), t('colPrepayEtf'),
+      t('colEtfVal'), t('colPrepayNet'), t('colEtfNet'), t('colDelta')
+    ];
+    const csv = buildCsv(lastResult, headers, scheduleMode);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', t('csvFilename'));
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(t('csvExported'));
+  };
+
+  function buildShareText(shareUrl) {
+    if (!lastResult) return shareUrl;
+    const s = lastResult.summary;
+    const verdict = s.winner === 'etf'
+      ? t('mobileLeadEtf', { amt: fmtMoney(s.finalDelta, true) })
+      : (s.winner === 'prepay'
+        ? t('mobileLeadPrepay', { amt: fmtMoney(Math.abs(s.finalDelta), true) })
+        : t('mobileLeadTie'));
+    const vars = {
+      title: t('appTitle'),
+      principal: fmtMoney(state.principal, true),
+      rate: state.rate.toFixed(2).replace(/\.?0+$/, ''),
+      years: state.years,
+      grace: state.graceYears,
+      pay: fmtMoney(s.postGraceMonthlyPayment),
+      pct: Math.round(s.graceJumpPercent),
+      verdict
+    };
+    const line = s.graceMonths > 0 ? t('shareSummaryGrace', vars) : t('shareSummaryNoGrace', vars);
+    return line + ' ' + shareUrl;
+  }
+
+  el('shareBtn').onclick = async () => {
+    const base = (location.protocol === 'https:' || location.protocol === 'http:')
+      ? location.origin + location.pathname
+      : 'https://peterkuo.github.io/mortgage-lab/';
+    const shareUrl = base + buildShareHash();
+    const sharePayload = buildShareText(shareUrl);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(sharePayload);
+        showToast(t('copied'));
+        return;
+      }
+    } catch {}
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t('appTitle'), text: sharePayload, url: shareUrl });
+        return;
+      } catch {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = sharePayload;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      showToast(ok ? t('copied') : t('copyFail'));
+    } catch {
+      showToast(t('copyFail'));
+    }
+  };
+
+  // Help dialog & keyboard shortcut `?`
+  const dialog = el('helpDialog');
+  el('help').onclick = () => dialog.showModal();
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === '?' && !dialog.open) {
+      e.preventDefault();
+      dialog.showModal();
+    }
+  });
+
+  // Boot
+  loadSaved();
+  parseHash();
+  applyTranslations();
+  window.addEventListener('hashchange', () => {
+    if (parseHash()) {
+      saveState();
+      syncInputsFromState();
+      recalculateAndRender();
+    }
+  });
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'mortgage-lab-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = (messages[document.documentElement.lang] || messages.en).download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

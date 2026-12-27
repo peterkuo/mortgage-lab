@@ -51,3 +51,5 @@ node tools/publish.mjs
 ## 已知限制與下一步
 - ETF 報酬率採假設之淨年化報酬率（忽略波動與順序風險），不構成投資建議。
 - 後續可依使用者試玩回饋微調：例如銀行違約金試算、兩段式／階梯式利率（前低後高）、通膨折現（實質購買力視角）、或補齊其餘 16 語系轉正。
+
+- 2026-12-27 (v004): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
